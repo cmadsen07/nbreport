@@ -99,6 +99,7 @@ def build(out: str = None, mail_safe: bool = False) -> str:
 
     suffix = "-mailsafe" if mail_safe else ""
     out = os.path.abspath(out or os.path.join(KIT, "nbreport-kit-%s%s.zip" % (nbreport.__version__, suffix)))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     top = "nbreport-kit"
     with tempfile.TemporaryDirectory() as tmp:
         tmp_zip = out + ".tmp"
