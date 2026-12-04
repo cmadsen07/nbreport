@@ -14,6 +14,8 @@ pyreport/    PyReport
 SPEC.md      the design and the milestone list
 ```
 
+In the nbreport kit repository these folders (and `SPEC.md`) are under `python/`, next to `nbreport/`; `.github/workflows/build-windows.yml` is at the repository root, and the paths in the workflow start with `python/`.
+
 `pyreport/README.md` describes the modules and the Markdown round-trip guarantee in detail.
 
 **No executables in the repository.** Nothing that builds programs writes into the source folder: both build scripts refuse an output folder inside the repository, and the icon is drawn at build time. Portable builds are made by CI and downloaded as artifacts.

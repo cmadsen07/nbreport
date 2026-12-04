@@ -235,7 +235,12 @@ def run_self_test(python: Optional[str] = None, timeout: float = 90.0) -> Tuple[
         if log.errors:
             raise RuntimeError("; ".join(log.errors))
         xml = zipfile.ZipFile(out).read("word/document.xml").decode("utf-8")
-        assert "SEQ Table" in xml and "oMath" in xml, "captions or equations missing"
+        from pyreport.export.docx_writer import _mml2omml
+
+        assert "SEQ Table" in xml, "captions missing"
+        if _mml2omml() is None:   # Office's MML2OMML.XSL is not here: equations are written as text
+            return "DOCX with template and captions ok; equations as text (Office's MML2OMML.XSL not found)"
+        assert "oMath" in xml, "equations missing"
         return "DOCX with template, captions and equations ok"
 
     def sheet_figures():
