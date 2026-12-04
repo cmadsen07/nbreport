@@ -209,7 +209,7 @@ def choose_files(title: str = "Add data files to the report") -> List[str]:
     from PySide6.QtWidgets import QFileDialog
 
     paths, _ = QFileDialog.getOpenFileNames(None, title, os.path.expanduser("~"),
-                                            "Data files (*.csv *.txt *.tsv *.dat *.log *.xlsx *.xlsm *.pysheet "
+                                            "Data files (*.csv *.txt *.tsv *.dat *.log *.xlsx *.xlsm "
                                             "*.s1p *.s2p *.s3p *.s4p *.json *.mat *.npz);;All files (*)")
     return list(paths)
 

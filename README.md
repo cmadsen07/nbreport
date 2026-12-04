@@ -13,7 +13,7 @@ Measurement reports as **Jupyter notebooks in VS Code**, exported to your compan
 | [CHANGES.md](CHANGES.md) | What is new in 0.4.0 |
 | `setup_nbreport.py` | The setup script: `python setup_nbreport.py` |
 | `nbreport-references-0.4.0.vsix` | The VS Code extension (installed by the setup script) |
-| `python/` | The Python packages: `shared`, `pysheet`, `pyreport`, `nbreport` (with the extension's source and a demo report) |
+| `python/` | The Python packages: `shared`, `pyreport`, `nbreport` (with the extension's source and a demo report) |
 
 Quick start, after installing Python 3.11+ and VS Code with its Python and Jupyter extensions:
 

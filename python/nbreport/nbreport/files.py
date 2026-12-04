@@ -5,7 +5,7 @@ A report is a folder::
     amplifier-test/
         report.ipynb
         images/        pictures (pasted, annotated, sketches)
-        data/          CSV, Touchstone, Excel and PySheet files
+        data/          CSV, Touchstone and Excel files
         .vscode/       tasks (annotate, export, pack) and paste settings
 
 Paths in the notebook are relative to it, so the folder can be moved or

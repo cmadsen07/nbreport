@@ -1,6 +1,6 @@
 # pyshared
 
-The shared core of PySheet and PyReport. It holds the parts that have nothing to do with spreadsheets or reports in particular.
+The shared core of PyReport (it was first taken out of PySheet, which is no longer part of this kit). It holds the parts that have nothing to do with spreadsheets or reports in particular.
 
 | Package | Contents |
 |---|---|
@@ -11,7 +11,7 @@ The shared core of PySheet and PyReport. It holds the parts that have nothing to
 | `pyshared.app` | `paths` (`AppIdentity`, portable mode), `settings` (`JsonSettings`), `logs`, `recovery` (autosave snapshots, orphan detection) |
 | `pyshared.gui` | `latex` (MathText rendering to `QImage`) |
 
-An application plugs in its own pieces: a session class for the worker host, a `KernelSpec`, an `AppIdentity`, settings defaults, and the allow-list and loader for its file format. See `pysheet/pysheet/kernel/worker_main.py`, `runtime/environment.py`, `app/paths.py` and `persistence/workbook_file.py` for PySheet's.
+An application plugs in its own pieces: a session class for the worker host, a `KernelSpec`, an `AppIdentity`, settings defaults, and the allow-list and loader for its file format. See `pyreport/pyreport/kernel/worker_main.py` and `pyreport/pyreport/app/paths.py` for PyReport's.
 
 Rules (checked by `tests/test_core.py`): nothing here imports `pysheet` or `pyreport`, and `pyshared.kernel` imports only the standard library at module level and parses as Python 3.9.
 

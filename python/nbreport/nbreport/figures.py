@@ -539,7 +539,7 @@ def read_range(path: str, range: Optional[str] = None, header: bool = True, inde
     * ``header`` -- the first row holds the column titles (default); ``False``: columns 0, 1, 2 …
     * ``index_col`` -- a column (title or number) to use as the index
 
-    Works for ``.xlsx``/``.xlsm`` and PySheet workbooks.  Values are the ones
+    Works for ``.xlsx``/``.xlsm`` workbooks.  Values are the ones
     saved in the workbook (save it in Excel first; nothing is recalculated).
     To show the range formatted as in Excel, use ``sheet(path, range)``.
     """

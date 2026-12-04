@@ -7,3 +7,7 @@ node_modules/
 .ipynb_checkpoints/
 /build/
 /dist/
+!/nbreport-references-*.vsix
+.test_tmp/
+.hypothesis/
+/nbreport-kit-*.zip

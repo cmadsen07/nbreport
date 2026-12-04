@@ -229,7 +229,7 @@ class MeasureUI(QObject):
         self.win.statusBar().showMessage("Stored %s in the document: data(%r) reads it" % (name, name), 8000)
 
     def ask_import(self, name: str, data: bytes, path: Optional[str]):
-        """The import wizard (PySheet's); returns (options, typed rows) or None."""
+        """The import wizard; returns (options, typed rows) or None."""
         import tempfile
 
         from pyshared.kernel.csvio import load_table

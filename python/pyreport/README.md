@@ -2,7 +2,7 @@
 
 A block-based report editor: formatted text, Python code that runs inside the document, measurements, pictures and spreadsheets in one `.pyreport` file. See [SPEC.md](../SPEC.md) for the whole design.
 
-**Status: 1.0 (M9 done).** The 0.1 scope (M5), picture annotation, sketches and picture grids (M6), data files and measurement tables (M7), PySheet and Excel workbooks as sheet figures (M8), and release polish (M9): a self-test, the portable build in CI, the user-journey test suite and a full user guide.
+**Status: 1.0 (M9 done).** The 0.1 scope (M5), picture annotation, sketches and picture grids (M6), data files and measurement tables (M7), Excel workbooks as sheet figures (M8), and release polish (M9): a self-test, the portable build in CI, the user-journey test suite and a full user guide.
 
 **The user guide is in [docs/](docs/index.md)** (also Help ▸ User guide, F1): every feature, every shortcut, the file format, troubleshooting and the developer notes. The editor works, code blocks run, the document has structure (numbering, cross-references, citations, contents, properties), and it exports to DOCX through your Word template and to PDF through Word: a desktop window with a formatted block editor, Markdown source view, outline, pictures, saving and crash recovery, plus Python code blocks that run in your own Python, with plots, tables and inline fields.
 
@@ -28,10 +28,10 @@ Start it with `python -m pyreport [file.pyreport]`; `--self-test` checks the ins
 | `pyreport.gui.annotate_dialog`, `grid_dialog`, `pictures_ui` | The annotation / sketch editor, the grid dialog, their wiring |
 | `pyreport.model.measure` | Measurement tables: column roles, reading values with units, verdicts |
 | `pyreport.kernel.data` | In the kernel: `data()`, `touchstone()`, `table()`, `workbook()`, `asset_path()`, `verdict()`; the Touchstone reader |
-| `pyreport.app.datafiles`, `pyreport.gui.measure_ui`, `import_dialog` | Data files for the kernel; measurement dialogs; data import (PySheet's CSV wizard) |
+| `pyreport.app.datafiles`, `pyreport.gui.measure_ui`, `import_dialog` | Data files for the kernel; measurement dialogs; data import (the CSV wizard) |
 | `pyreport.gui.export_ui` | Export dialog, template profile manager and editor, export log |
-| `pyreport.sheets` | Workbooks as figures: reading `.pysheet` (PySheet's own modules) and `.xlsx` (openpyxl) into one model, addresses, Excel number formats, the HTML render, the picture render |
-| `pyreport.app.workbooks`, `pyreport.gui.sheets_ui` | Book cache, chart pictures kept with the bundle, figure renders, values for `workbook()`; the sheet figure dialog, editing workbooks in PySheet/Excel with a file watcher |
+| `pyreport.sheets` | Workbooks as figures: reading `.xlsx` (openpyxl) into a model, addresses, Excel number formats, the HTML render, the picture render |
+| `pyreport.app.workbooks`, `pyreport.gui.sheets_ui` | Book cache, chart pictures kept with the bundle, figure renders, values for `workbook()`; the sheet figure dialog, editing workbooks in Excel with a file watcher |
 | `pyreport.export.excel_charts` | Pictures of Excel charts, drawn by Excel in a helper process |
 | `pyreport.export.helper` | How the Word and Excel helpers are started (from source, or `pyreport-helper.exe` in the portable build) |
 | `pyreport.app.selftest`, `pyreport.gui.help_ui` | `--self-test` and Help ▸ Run self-test; the user guide window |
@@ -84,7 +84,7 @@ Code blocks, sheet figures and measurement tables always get an id. Without a la
 - One session per document, Jupyter-style. The last expression of a block is shown. Matplotlib figures a block leaves open are shown and closed, DataFrames become tables, and `display(obj, caption=...)` shows anything. Errors show only your own code's lines.
 - Outputs are saved in the `.pyreport` file and shown when the document opens, without running anything. A block whose code changed since it ran says "edited since run" and its output is dimmed.
 - **Fields** show a Python value in the text: type `{=gain_db.max():.1f}` (it turns into a field when you type the closing `}`), use **Insert ▸ Field (Ctrl+Shift+F)**, or **Field (Python value)** in the `/` menu; double-click a field to edit it. They are evaluated after each run (and with F9), saved too, and shown grey while some code has changed since it ran.
-- A document's code runs only after you trust it, with the same rule as PySheet: the trust covers code blocks and field expressions, and trusted edits are re-trusted when you save. Trust is not a sandbox.
+- A document's code runs only after you trust it: the trust covers code blocks and field expressions, and trusted edits are re-trusted when you save. Trust is not a sandbox.
 - The console (Kernel ▸ Console) shows what every run prints and runs code typed there in the same session.
 
 ## Document structure
@@ -124,7 +124,7 @@ Code blocks, sheet figures and measurement tables always get an id. Without a la
 ## Data and measurement tables
 
 - **Data files:** drop a CSV/TXT, Excel or Touchstone (`.s1p`…`.s4p`) file on the document, or use Insert ▸ Data file…
-  - CSV/TXT opens PySheet's import wizard: encoding, delimiter, decimal comma, thousands separator, header, skipped lines, column types, with a preview. The settings are stored with the file.
+  - CSV/TXT opens the import wizard: encoding, delimiter, decimal comma, thousands separator, header, skipped lines, column types, with a preview. The settings are stored with the file.
   - Then choose to insert code that reads the file (a Touchstone file gets a starter S-parameter plot), a table of its values, or nothing.
   - The file is stored in the `.pyreport`; the kernel sees a private copy.
 - **In code:**
@@ -144,14 +144,13 @@ Code blocks, sheet figures and measurement tables always get an id. Without a la
 
 ## Sheet figures
 
-- **Insert ▸ Sheet figure…** (or `/sheet`) picks a `.pysheet` or `.xlsx` workbook. A copy is embedded in the `.pyreport`.
+- **Insert ▸ Sheet figure…** (or `/sheet`) picks an `.xlsx` workbook. A copy is embedded in the `.pyreport`.
   - Choose the sheet and a range (empty: the print area, else everything used) or one of the sheet's charts, and whether the export makes a Word table or a picture. A preview shows the result.
   - An `.xlsx` dropped as a data file can become a sheet figure too.
 - **In the editor** the whole sheet is drawn in a frame of fixed height with row and column headers. Drag (or scroll) to pan; the figure's range is outlined and the rest dimmed. Double-click to choose another range.
-- **Values only:** PyReport never recalculates. It shows PySheet's cached results and Excel's cached values (number formats, fonts, fills, borders, merges and column widths as in the workbook). A workbook saved without calculating gets a warning under the figure and in the export log.
-- **Charts:** a PySheet chart is used from the picture cached in the workbook. Excel charts are drawn by Excel itself in a hidden helper process, in the background, and the pictures are kept in the `.pyreport`. Without Excel the figure shows a placeholder.
-- **Edit workbook** (on the figure, or in its dialog) writes the workbook to a work folder and opens it in PySheet or Excel. Each save there is copied back into the report, the figure is redrawn and the report is marked modified. Closing the report while a workbook is open there asks first.
-  - PySheet is started from the `pysheet_executable` setting, else `PySheet.exe` next to PyReport, else `python -m pysheet`.
+- **Values only:** PyReport never recalculates. It shows Excel's cached values (number formats, fonts, fills, borders, merges and column widths as in the workbook). A workbook saved without calculating gets a warning under the figure and in the export log.
+- **Charts:** Excel charts are drawn by Excel itself in a hidden helper process, in the background, and the pictures are kept in the `.pyreport`. Without Excel the figure shows a placeholder.
+- **Edit workbook** (on the figure, or in its dialog) writes the workbook to a work folder and opens it in Excel. Each save there is copied back into the report, the figure is redrawn and the report is marked modified. Closing the report while a workbook is open there asks first.
 - **In code:** `workbook("tbl:budget")` (a figure's label) or `workbook("budget.xlsx")` / `workbook("budget")` (the file name):
   - `wb["B4"]` (the figure's sheet) or `wb["Results!B4"]`, `wb["'Raw data'!A1"]`: a cached value
   - `wb.range("A1:C5", header=True)`: a DataFrame (a list of rows without Pandas)

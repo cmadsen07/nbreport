@@ -5,7 +5,7 @@
 * Excel charts are drawn by Excel in a helper process, in the background; the
   pictures are kept with the bundle's renders.
 * *Edit workbook* writes the embedded copy to a work folder and opens it in
-  PySheet or Excel.  A file watcher copies every save back into the document.
+  Excel.  A file watcher copies every save back into the document.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from pyreport.app.logs import log
 from pyreport.model import schema as S
 from pyreport.model.attrs import is_label
 
-WORKBOOK_FILTER = "Workbooks (*.pysheet *.xlsx);;PySheet workbooks (*.pysheet);;Excel workbooks (*.xlsx)"
+WORKBOOK_FILTER = "Excel workbooks (*.xlsx)"
 MAX_WORKBOOK = 200 * 1024 * 1024
 PREVIEW_CSS = """
 table.pr-sheet-grid { border-collapse: collapse; font-family: Calibri, 'Segoe UI', Arial; font-size: 9pt; }
@@ -61,7 +61,7 @@ class SheetFigureDialog(QDialog):
         self.replace_btn.clicked.connect(self._replace)
         top.addWidget(self.replace_btn)
         self.edit_btn = QPushButton("Edit workbook")
-        self.edit_btn.setToolTip("Open it in PySheet or Excel; saving there updates the document")
+        self.edit_btn.setToolTip("Open it in Excel; saving there updates the document")
         self.edit_btn.clicked.connect(lambda: self.ui.edit_workbook(self.wid))
         top.addWidget(self.edit_btn)
         lay.addLayout(top)
@@ -294,7 +294,7 @@ class SheetsUI(QObject):
         menu = win.insert_menu
         before = next((a for a in menu.actions() if a.text().startswith("&Table")), None)
         a = QAction("S&heet figure…", win)
-        a.setToolTip("A range or chart of a PySheet or Excel workbook")
+        a.setToolTip("A range or chart of a Excel workbook")
         a.triggered.connect(self.insert_dialog)
         menu.insertAction(before, a)
         self.insert_action = a
@@ -445,31 +445,12 @@ class SheetsUI(QObject):
         except OSError as exc:
             QMessageBox.warning(self.win, "Edit workbook", "Could not open %s:\n%s" % (os.path.basename(session.path), exc))
             return
-        app = "PySheet" if w.ext == "pysheet" else "Excel"
         self.win.statusBar().showMessage(
-            "Editing %s in %s: each save there updates the document" % (w.name, app), 10000)
+            "Editing %s in Excel: each save there updates the document" % w.name, 10000)
 
     def _launch(self, path: str, ext: str) -> None:
         from PySide6.QtCore import QProcess
 
-        if ext == "pysheet":
-            exe = self.win.settings.get("pysheet_executable")
-            if not exe:
-                here = os.path.dirname(sys.executable)
-                for cand in (os.path.join(here, "PySheet.exe"), os.path.join(here, "..", "PySheet", "PySheet.exe")):
-                    if os.path.isfile(cand):
-                        exe = cand
-                        break
-            if exe:
-                ok = QProcess.startDetached(exe, [path])
-            elif getattr(sys, "frozen", False):  # the portable build has no Python to run PySheet with
-                raise OSError("PySheet.exe was not found: set its path in the settings (pysheet_executable)")
-            else:
-                ok = QProcess.startDetached(sys.executable, ["-m", "pysheet", path])
-            ok = ok[0] if isinstance(ok, tuple) else ok
-            if not ok:
-                raise OSError("PySheet could not be started (set its path in the settings: pysheet_executable)")
-            return
         if sys.platform == "win32":
             os.startfile(path)  # Excel, or whatever opens .xlsx
         else:
@@ -539,7 +520,7 @@ class SheetsUI(QObject):
         names = ", ".join(self.bundle.workbooks[w].name for w in self.editing if w in self.bundle.workbooks)
         r = QMessageBox.question(
             self.win, "PyReport",
-            "%s may still be open in PySheet or Excel. Changes saved there after closing the report are not "
+            "%s may still be open in Excel. Changes saved there after closing the report are not "
             "copied into it.\n\nClose the report anyway?" % names,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Cancel)
         return r == QMessageBox.StandardButton.Yes

@@ -71,7 +71,7 @@ class BookCache:
         w = bundle.workbooks.get(wid)
         if w is None:
             raise SH.SheetError("the workbook is not stored in this document (%s)" % wid)
-        charts = chart_images(bundle, wid) if w.ext != "pysheet" else {}
+        charts = chart_images(bundle, wid)
         key = (w.ext, content_hash(w.data), tuple(sorted(charts)))
         book = self._items.get(key)
         if book is None:

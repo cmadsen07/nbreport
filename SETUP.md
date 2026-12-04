@@ -12,8 +12,7 @@ nbreport-kit/
     setup_nbreport.py                 the setup script (Python)
     nbreport-references-0.4.0.vsix    the VS Code extension (live figure/table numbers)
     python/
-        shared/      pyshared: the core shared with PySheet and PyReport
-        pysheet/     PySheet's workbook model (reads .pysheet workbooks)
+        shared/      pyshared: PyReport's core (kernel host, settings, trust, file container)
         pyreport/    PyReport: Markdown parser, Word export, annotation editor, sheets, measurement tables
         nbreport/    nbreport itself, the extension's source and a demo report
 ```
@@ -188,7 +187,7 @@ A report is a folder. Move or copy the whole folder, or pack it into one file:
 
 ## Uninstalling
 
-- Delete the folder `%USERPROFILE%\nbreport-env`. After `--global`: `python -m pip uninstall nbreport pyreport pysheet pyshared`.
+- Delete the folder `%USERPROFILE%\nbreport-env`. After `--global`: `python -m pip uninstall nbreport pyreport pyshared`.
 - In VS Code, uninstall **nbreport references** in the Extensions view.
 - Optionally delete `%APPDATA%\PyReport`, which holds the template profiles and PyReport's settings.
 

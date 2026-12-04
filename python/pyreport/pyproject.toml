@@ -9,7 +9,10 @@ description = "Block-based engineering report editor: formatted text, Python cod
 requires-python = ">=3.11"
 dependencies = [
     "pyshared>=0.1",          # monorepo sibling ../shared (pip install -e ../shared first)
-    "pysheet>=1.4",           # monorepo sibling ../pysheet: the CSV import wizard (and .pysheet reading in M8)
+    "PySide6>=6.6",
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "matplotlib>=3.6",
     "markdown-it-py>=3.0",
     "mdit-py-plugins>=0.4",
     "PyYAML>=6.0",

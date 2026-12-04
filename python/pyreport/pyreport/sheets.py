@@ -1,14 +1,11 @@
 """Workbooks shown as sheet figures (SPEC §9): read, address, render.
 
-A workbook (``.pysheet`` or ``.xlsx``, embedded in the bundle) is read into a
+A workbook (``.xlsx``, embedded in the bundle) is read into a
 small common model, :class:`Book`: per sheet the cells' shown text, value and
 style, merges, column widths, row heights, charts and the print area.
-PyReport never recalculates: ``.pysheet`` cells show PySheet's cached results
-and ``.xlsx`` cells Excel's cached values; formulas without one are counted
-(``Sheet.uncalculated``) so the figure can warn.
+PyReport never recalculates: ``.xlsx`` cells show Excel's cached values;
+formulas without one are counted (``Sheet.uncalculated``) so the figure can warn.
 
-* ``.pysheet`` is read with PySheet's own headless modules (the workbook file,
-  styles, number formats).
 * ``.xlsx`` is read with openpyxl (values, number formats, fonts, fills,
   borders, merges, widths).  Excel charts are not drawn by openpyxl: their
   pictures come from Excel itself (``export/excel_charts.py``) and are passed
@@ -25,9 +22,7 @@ import datetime as dt
 import html
 import io
 import math
-import os
 import re
-import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
@@ -59,7 +54,7 @@ class Cell:
 
 @dataclass
 class Chart:
-    key: str                     # how a figure names it: the anchor cell (PySheet) or "1", "2", ... (Excel)
+    key: str                     # how a figure names it: "1", "2", ... (Excel)
     title: str
     anchor: Tuple[int, int]
     png: Optional[bytes] = None  # None: no picture available (Excel not installed)
@@ -256,93 +251,15 @@ def _names_hint(book: Book) -> str:
 def load_book(data: bytes, ext: str, chart_images: Optional[Dict[str, bytes]] = None) -> Book:
     """Read an embedded workbook.  *chart_images*: "<sheet index>-<n>" -> PNG for Excel charts."""
     ext = ext.lower().lstrip(".")
-    if ext == "pysheet":
-        return _load_pysheet(data)
     if ext in ("xlsx", "xlsm"):
         return _load_xlsx(data, chart_images or {})
-    raise SheetError("only .pysheet and .xlsx workbooks can be shown, not .%s" % ext)
+    raise SheetError("only .xlsx workbooks can be shown, not .%s" % ext)
 
 
 def _png_size(data: bytes) -> Tuple[int, int]:
     if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
         return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
     return 0, 0
-
-
-def _load_pysheet(data: bytes) -> Book:
-    from pyshared.kernel.values import ImageValue
-    from pysheet.core.cell import CalcState, CellType
-    from pysheet.core.charts import chart_of, is_textbox
-    from pysheet.core.condformat import effective_style
-    from pysheet.persistence.export import _cell_output, _display, _plain
-    from pysheet.persistence.workbook_file import WorkbookFileError, load_workbook
-
-    fd, path = tempfile.mkstemp(suffix=".pysheet", prefix="pyreport-")
-    try:
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(data)
-        try:
-            wb = load_workbook(path)
-        except WorkbookFileError as exc:
-            raise SheetError("cannot read the PySheet workbook: %s" % exc) from None
-    finally:
-        try:
-            os.unlink(path)
-        except OSError:
-            pass
-    book = Book("pysheet")
-    for ws in wb.sheets:
-        sheet = Sheet(ws.name)
-        sheet.merges = [tuple(m) for m in ws.merges]
-        sheet.col_widths = {int(c): int(w) for c, w in ws.col_widths.items()}
-        sheet.row_heights = {int(r): int(h) for r, h in ws.row_heights.items()}
-        floating = set()
-        for (r, c), cell in sorted(ws.cells.items()):
-            ch = chart_of(cell)
-            if ch is not None and ch.get("placement", "sheet") != "cell":
-                floating.add((r, c))
-                if not is_textbox(cell) and (isinstance(cell.value, ImageValue) or cell.kind is CellType.FORMULA):
-                    img = cell.value if isinstance(cell.value, ImageValue) else None  # None: not calculated
-                    anchor = ch.get("anchor") or (r, c)
-                    png = img.data if img is not None and img.format == "png" else None
-                    w, h = _png_size(png) if png else (0, 0)
-                    scale = (img.scale if img is not None else 1.0) or 1.0
-                    sheet.charts.append(Chart(cell_name(r, c), str(ch.get("title") or ""), (anchor[0], anchor[1]), png,
-                                              int(ch.get("width") or (img.width if img else 0) or (w / scale) or 480),
-                                              int(ch.get("height") or (img.height if img else 0) or (h / scale) or 300)))
-            if cell.kind is CellType.FORMULA and cell.state is CalcState.PENDING:
-                sheet.uncalculated += 1
-        rows, cols = ws.used_extent()
-        for r in range(rows):
-            for c in range(cols):
-                if (r, c) in floating:
-                    continue
-                style = effective_style(wb, ws.id, r, c)
-                st = {k: v for k, v in style.to_dict().items() if k != "number_format"}
-                has, value, error = _cell_output(wb, ws, r, c)
-                value = _plain(value)
-                cell = ws.cells.get((r, c))
-                if error:
-                    sheet.cells[(r, c)] = Cell(error, None, st, error=True)
-                elif has and isinstance(value, ImageValue):
-                    sheet.cells[(r, c)] = Cell("[picture]", None, st,
-                                               image=value.data if value.format == "png" else None)
-                elif has:
-                    if cell is not None and cell.kind is CellType.LATEX:
-                        text = "$" + (cell.source or "") + "$"
-                    elif isinstance(value, bool):
-                        text = "TRUE" if value else "FALSE"
-                    else:
-                        text = _display(value, style)
-                    num = isinstance(value, (int, float)) and not isinstance(value, bool)
-                    sheet.cells[(r, c)] = Cell(text, value, st, number=num)
-                elif st:
-                    sheet.cells[(r, c)] = Cell("", None, st)
-        book.sheets.append(sheet)
-    if book.uncalculated:
-        book.warnings.append("%d formula cell(s) have no calculated value: open the workbook in PySheet, "
-                             "recalculate and save" % book.uncalculated)
-    return book
 
 
 # ---- xlsx
@@ -875,8 +792,6 @@ def _spans(sheet: Sheet) -> Tuple[Dict[Tuple[int, int], Tuple[int, int]], set]:
 
 
 def missing_chart_reason(book: Book) -> str:
-    if book.ext == "pysheet":
-        return "the chart was not calculated; open the workbook in PySheet, recalculate and save"
     return "Excel draws Excel charts, and it is not installed or could not export the chart"
 
 
