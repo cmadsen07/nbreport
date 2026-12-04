@@ -75,6 +75,8 @@ MPL_REPR = re.compile(r"^(\[?(<matplotlib\.[\w.]+ (object )?at 0x[0-9a-fA-F]+>(,
 FIGURE_PARA = re.compile(r"^!\[(?P<alt>(?:[^\]\\]|\\.)*)\]\((?P<src>[^)\s]+)(?:\s+\"[^\"]*\")?\)(?:\{(?P<attrs>[^{}\n]*)\})?\s*$")
 INLINE_IMAGE = re.compile(r"!\[(?P<alt>(?:[^\]\\]|\\.)*)\]\((?P<src>[^)\s]+)(?P<title>\s+\"[^\"]*\")?\)")
 SHOW = ("output", "code+output", "code", "none")
+# the text/plain of an object with no text of its own: "<IPython.core.display.HTML object>", "<x.Y at 0x1f…>"
+OBJECT_REPR = re.compile(r"^<[\w.]+ (object( at 0x[0-9a-fA-F]+)?|at 0x[0-9a-fA-F]+)>$")
 
 
 class NotebookError(ValueError):
@@ -381,6 +383,12 @@ class _Converter:
                 elif "text/latex" in data:
                     latex = _text(data["text/latex"]).strip().strip("$").strip()
                     items.append({"type": "latex", "latex": latex})
+                elif "text/html" in data:
+                    item = html_output(_text(data["text/html"]))
+                    if item:
+                        items.append(item)
+                    elif "text/plain" in data and not OBJECT_REPR.match(_text(data["text/plain"]).strip()):
+                        items.append({"type": "text", "text": _text(data["text/plain"])})
                 elif "text/plain" in data:
                     text = _text(data["text/plain"])
                     if kind == "execute_result" and MPL_REPR.match(text.strip()):
@@ -689,3 +697,95 @@ def html_table(html: str) -> Optional[Dict[str, Any]]:
     show_index = not (cols and cols[0] == "" and index == [str(k) for k in range(len(index))])
     return {"type": "table", "columns": columns, "index": index, "rows": rows, "shape": [len(rows), len(columns)],
             "truncated": False, "show_index": show_index}
+
+
+_HTML_BLOCKS = {"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "tr", "pre", "blockquote", "ul", "ol",
+                "table", "section", "article", "header", "footer", "dl", "dt", "dd", "figure", "figcaption"}
+_HTML_MARKS = {"b": "bold", "strong": "bold", "i": "italic", "em": "italic", "code": "code", "tt": "code",
+               "kbd": "code", "s": "strike", "del": "strike", "strike": "strike", "u": "underline",
+               "mark": "highlight"}
+
+
+def html_paragraphs(html: str) -> List[List[Dict[str, Any]]]:
+    """HTML output (not a table) as paragraphs of PyReport inline nodes: block elements (p, div, li, headings
+    ...) and <br> start a new paragraph; b/strong, i/em, code, u, s, mark and links keep their
+    formatting; scripts and styles are left out.
+    """
+    from lxml import html as lh
+
+    from pyreport.model import schema as S
+
+    try:
+        root = lh.fragment_fromstring(html, create_parent="div")
+    except Exception:
+        return []
+    paras: List[List[Dict[str, Any]]] = [[]]
+
+    def new_para():
+        """Start a new paragraph (unless the current one is still empty)."""
+        if paras[-1]:
+            paras.append([])
+
+    def add(text, marks):
+        """Add text with *marks* to the current paragraph, white space collapsed as a browser shows it."""
+        text = re.sub(r"\s+", " ", text or "")
+        if not text:
+            return
+        if not paras[-1]:
+            text = text.lstrip()
+            if not text:
+                return
+        n = S.text(text)
+        if marks:
+            n["marks"] = [dict(m) for m in marks]
+        paras[-1].append(n)
+
+    def visit(e, marks):
+        """Add an element's text and its children's, with the formatting its tag adds."""
+        tag = e.tag.lower() if isinstance(e.tag, str) else ""
+        skip = tag in ("script", "style", "head", "title", "template") or not tag
+        if not skip:
+            if tag in _HTML_BLOCKS:
+                new_para()
+            if tag == "br":
+                new_para()
+            inner = list(marks)
+            kind = _HTML_MARKS.get(tag)
+            if kind and all(m["type"] != kind for m in inner):
+                inner.append({"type": kind})
+            if tag == "a" and e.get("href"):
+                inner.append({"type": "link", "attrs": {"href": e.get("href"), "title": e.get("title")}})
+            add(e.text, inner)
+            for c in e:
+                visit(c, inner)
+            if tag in _HTML_BLOCKS:
+                new_para()
+        add(e.tail, marks)
+
+    add(root.text, [])
+    for c in root:
+        visit(c, [])
+    out = []
+    for p in paras:
+        while p and p[-1]["type"] == "text" and not p[-1]["text"].strip():
+            p.pop()
+        if p:
+            p[-1]["text"] = p[-1]["text"].rstrip()
+            out.append(S.normalize_inlines(p))
+    return [p for p in out if p]
+
+
+def html_output(html: str) -> Optional[Dict[str, Any]]:
+    """Rich HTML output that is not a DataFrame (IPython.display.HTML, a Styler, an object's _repr_html_) as a
+    PyReport output item: its table as a table, else its text as paragraphs (``{"type": "text", "text",
+    "paragraphs"}``; the text alone for anything that only reads text). None if it has no text.
+    """
+    if re.search(r"<table\b", html, re.I):
+        table = html_table(html)
+        if table:
+            return table
+    paras = html_paragraphs(html)
+    if not paras:
+        return None
+    text = "\n".join("".join(n.get("text", "") for n in p) for p in paras) + "\n"
+    return {"type": "text", "text": text, "paragraphs": paras}

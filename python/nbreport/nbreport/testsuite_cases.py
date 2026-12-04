@@ -186,9 +186,9 @@ Pictures from `images/`, from other files, in Markdown and pasted into cells. Th
       "Word: a small picture inside the line of text, not numbered and with no caption.",
       md("An inline picture ![](images/small.png) inside a sentence.")),
     C("PIC-07", "A caption without a label",
-      "Write down what happens: a numbered figure that nothing can refer to, an unnumbered caption, or no "
-      "caption.",
-      py("#| caption: A caption but no label.\npicture(\"small\")"), kind="probe"),
+      "VS Code and Word: the picture with `A caption but no label.` under it, not numbered (nothing can refer "
+      "to it). The figure numbers after it are not affected.",
+      py("#| caption: A caption but no label.\npicture(\"small\")")),
     C("PIC-08", "A picture with no label and no caption",
       "Word: the picture, with no caption and no number. The figure numbers after it are not affected.",
       py("picture(\"small\")")),
@@ -219,8 +219,9 @@ Pictures from `images/`, from other files, in Markdown and pasted into cells. Th
       "number. No reference is left as `@fig:…` text except `@fig:missing` (an error, PIC-10).",
       md("Pictures: @fig:wide, @fig:tall, @fig:photo, @fig:mdpic, @fig:half, @fig:pasted and @fig:missing.")),
     C("PIC-15", "An inline picture with a width",
-      "Write down whether `{width=1cm}` after a picture inside a sentence sets its size, or is printed as text.",
-      md("A small inline picture ![](images/small.png){width=1cm} inside a sentence."), kind="probe"),
+      "Word: the picture inside the sentence is 1 cm wide; `{width=1cm}` is not printed. (Widths may be a "
+      "percentage or cm, mm, in, pt, px.)",
+      md("A small inline picture ![](images/small.png){width=1cm} inside a sentence.")),
 ])
 
 # -------------------------------------------------------------------------------------------- plots and grids
@@ -459,8 +460,9 @@ What the export does with code, printed text, results and errors. The default pr
       "Write down how Word shows a 300-character line (wrapped or cut) and 200 lines (all, or shortened).",
       py("print(\"x\" * 300)\nprint(\"\\n\".join(str(i) for i in range(200)))"), kind="probe"),
     C("CODE-15", "Rich output: HTML that is not a DataFrame",
-      "Write down what Word shows for an HTML result (the text, nothing, or the HTML source).",
-      py("from IPython.display import HTML\nHTML(\"<p><b>HTML</b> output</p>\")"), kind="probe"),
+      "Word: the text `HTML output` as a normal paragraph, with `HTML` in bold; not "
+      "`<IPython.core.display.HTML object>` and not the HTML source. (An HTML table becomes a Word table.)",
+      py("from IPython.display import HTML\nHTML(\"<p><b>HTML</b> output</p>\")")),
     C("CODE-16", "Options with quotes and colons",
       "The caption is `Ratio: 1:2 \"quoted\"` exactly.",
       py("#| label: fig:quoted\n#| caption: Ratio: 1:2 \"quoted\"\nplt.plot([1, 2])")),

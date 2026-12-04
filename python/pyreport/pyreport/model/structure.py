@@ -122,9 +122,15 @@ def kind_of(n: Node) -> Optional[str]:
 
 def _walk_top(doc: Node) -> Iterable[Tuple[int, Node]]:
     """(index of the top-level block, node) for every node in the document."""
+    from .markdown_in import caption_inlines
+
     for i, b in enumerate(doc.get("content") or []):
         for n in S.walk(b):
             yield i, n
+            if n["type"] == "codeBlock" and S.attrs_of(n).get("caption"):
+                # a code block's caption is text with Markdown in it: its references and citations count too
+                for c in caption_inlines(S.attrs_of(n)["caption"]):
+                    yield from ((i, m) for m in S.walk(c))
 
 
 # ----------------------------------------------------------------------- references

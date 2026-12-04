@@ -27,6 +27,7 @@ from lxml import etree
 
 from pyreport.model import schema as S
 from pyreport.model.attrs import is_label
+from pyreport.model.markdown_in import caption_inlines
 from pyreport.model.structure import (CAPTIONABLE, LIST_DIRECTIVES, appendix_letter, is_appendices_marker, kind_of,
                                       plain, structure)
 
@@ -59,6 +60,19 @@ def el(tag: str, *children, **attrs) -> etree._Element:
         if c is not None:
             e.append(c)
     return e
+
+
+_EMU_PER = {"cm": 360000, "mm": 36000, "in": 914400, "pt": 12700, "px": 9525}
+
+
+def width_emu(width: str, text_width: int) -> Optional[int]:
+    """A picture width ("70%", "1cm", "25mm", "2in", "72pt", "300px") in EMU; None if it isn't one."""
+    m = re.match(r"^\s*(\d+(?:\.\d*)?|\.\d+)\s*(%|cm|mm|in|pt|px)\s*$", str(width or ""))
+    if not m:
+        return None
+    value, unit = float(m.group(1)), m.group(2)
+    emu = text_width * value / 100 if unit == "%" else value * _EMU_PER[unit]
+    return int(emu) if emu >= 1 else None
 
 
 # ----------------------------------------------------------------------- log
@@ -616,7 +630,7 @@ class DocxWriter:
             elif t == "citation":
                 elements = [self.run(self.citation_text(n), marks, rstyle)]
             elif t == "image":
-                elements = self.picture_runs(S.attrs_of(n)["src"], None, inline=True)
+                elements = self.picture_runs(S.attrs_of(n)["src"], S.attrs_of(n).get("width"), inline=True)
             else:
                 elements = []
             if link is not None and elements:
@@ -800,13 +814,13 @@ class DocxWriter:
             self.log.error("a picture could not be read: %s" % exc)
             return [self.run("[unreadable picture]")]
         target = natural
-        if width and width.endswith("%"):
-            try:
-                target = int(self.text_width * float(width[:-1]) / 100)
-            except ValueError:
-                pass
+        wanted = width_emu(width, self.text_width) if width else None
+        if width and wanted is None:
+            self.log.warn("picture width %r not understood (use a percentage or cm, mm, in, pt, px)" % width)
+        if wanted:
+            target = wanted
         target = min(target, self.text_width)
-        if inline:
+        if inline and not wanted:
             target = min(target, self.text_width // 2)
         inline_el = self.doc.part.new_pic_inline(io.BytesIO(data), target, None)
         r = el("r")
@@ -1341,13 +1355,16 @@ class DocxWriter:
                     self.log.warn("code block %s changed since it ran: its output may be out of date"
                                   % (bid if is_label(bid) else "(unlabelled)"))
                 out += self.outputs(stored, bid)
+        caption_text = caption_inlines(a["caption"]) if a.get("caption") else []
         if cap is not None:
-            caption_text = [S.text(a["caption"])] if a.get("caption") else []
             cp = self.caption_para(cap[0], cap[1], bid if is_label(bid) else None, caption_text)
             if cap[0] == "tbl" and self.profile.table_caption == "above":
                 out.insert(0, cp)
             else:
                 out.append(cp)
+        elif caption_text and out:
+            # a caption without a label: shown under the block, not numbered (nothing can refer to it)
+            out.append(self.para(self.style_id("caption"), self.inlines(caption_text)))
         return out
 
     def outputs(self, stored, bid: str) -> List[etree._Element]:
@@ -1358,6 +1375,11 @@ class DocxWriter:
         style = self.style_id("code")
         for item in stored.data.get("items") or []:
             t = item.get("type")
+            if t == "text" and item.get("paragraphs"):
+                # rich (HTML) output: its text as body paragraphs, with its bold, italic, code and links
+                for content in item["paragraphs"]:
+                    out.append(self.para(self.style_id("body"), self.inlines(content)))
+                continue
             if t in ("stream", "text"):
                 if item.get("name") == "stderr":
                     continue  # warnings printed to stderr do not belong in the report

@@ -244,7 +244,8 @@ class _Inline:
         elif t == "image":
             self.guard_bang()
             alt = _Inline(True, self.in_table).escape_text(a["alt"])
-            self.emit("![" + alt + "](" + _dest(a["src"]) + _title(a["title"]) + ")")
+            self.emit("![" + alt + "](" + _dest(a["src"]) + _title(a["title"]) + ")"
+                      + (format_attrs(values={"width": a["width"]}) if a.get("width") else ""))
         elif t == "mathInline":
             self.emit("$" + a["latex"] + "$")
             self.after_math = True

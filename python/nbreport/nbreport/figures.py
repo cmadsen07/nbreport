@@ -121,9 +121,17 @@ _INLINE = [(re.compile(r"`([^`]+)`"), r"<code>\1</code>"),
            (re.compile(r"==(\S(?:.*?\S)?)=="), r"<mark>\1</mark>")]
 
 
+_REF = re.compile(r"(?<![\w@\\])@((?:sec|fig|tbl|eq|code):[A-Za-z0-9_][A-Za-z0-9_:.\-]*?)(?=[.:\-]*(?:[^\w:.\-]|$))")
+
+
 def inline_html(text: str) -> str:
-    """A caption's Markdown as HTML for the notebook: code, bold, italic, ==highlight== (the rest as text)."""
-    out = _html.escape(text, quote=False)
+    """A caption's Markdown as HTML for the notebook: code, bold, italic, ==highlight==, and references
+    (@fig:x) as <nbr-ref>, which the VS Code extension shows as "Figure 1" (the rest as text).
+    """
+    parts = re.split(r"(`[^`]+`)", text)
+    out = "".join(_html.escape(p, quote=False) if p.startswith("`") else
+                  _REF.sub(lambda m: "<nbr-ref label='%s'>@%s</nbr-ref>" % (m.group(1), m.group(1)),
+                           _html.escape(p, quote=False)) for p in parts)
     for rx, rep in _INLINE:
         out = rx.sub(rep, out)
     return out

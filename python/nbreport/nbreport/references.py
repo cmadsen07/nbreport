@@ -223,6 +223,8 @@ def notebook_references(nb_path: str, front_text: Optional[str] = None) -> Dict[
     else:
         meta = front_matter(read_notebook(nb_path)) if os.path.isfile(nb_path) else {}
     items, warnings, sources = load(meta, os.path.dirname(os.path.abspath(nb_path)))
+    from .export import numbering_of
+
     return {"references": [{"key": it["id"], "text": reference_text(it), "short": short_reference(it),
                             "author": short_author(it)} for it in items],
-            "warnings": warnings, "files": [os.path.abspath(f) for f in sources]}
+            "warnings": warnings, "files": [os.path.abspath(f) for f in sources], "numbering": numbering_of(meta)}

@@ -51,7 +51,10 @@ def test_tiptap_extras_are_dropped():
     assert ol["attrs"] == {"start": 3, "tight": True}
     para = ol["content"][0]["content"][0]["content"]
     assert para[0]["marks"] == [{"type": "link", "attrs": {"href": "http://x.org", "title": None}}]
-    assert para[1]["attrs"] == {"src": "asset:1", "alt": "", "title": None}
+    assert para[1]["attrs"] == {"src": "asset:1", "alt": "", "title": None, "width": None}   # TipTap's pixel width dropped
+    j2 = {"type": "doc", "content": [{"type": "paragraph", "content": [
+        {"type": "image", "attrs": {"src": "asset:1", "alt": None, "title": None, "width": "1cm"}}]}]}
+    assert from_editor(j2)["content"][0]["content"][0]["attrs"]["width"] == "1cm"   # PyReport's own width kept
     assert table["content"][0]["content"][0]["content"][0]["content"] == [S.text("a b")]
     second = table["content"][1]["content"][0]
     assert second["type"] == "tableCell" and second["content"][0]["content"] == [S.text("c d")]

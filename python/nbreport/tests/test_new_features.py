@@ -140,6 +140,10 @@ def test_caption_hook():
         F._show_caption = old
     html = F.Caption("fig:gain", "Gain *now*")._repr_mimebundle_()["text/html"]
     assert "<nbr-cap label='fig:gain'" in html and "<em>now</em>" in html
+    # references in a caption are live in VS Code too (not in code spans; a full stop after one is not the label's)
+    html = F.inline_html("Compare with @fig:my_a. Not `@fig:b` or me@fig:c, but @fig:x.y-1")
+    assert "<nbr-ref label='fig:my_a'>@fig:my_a</nbr-ref>." in html and "<code>@fig:b</code>" in html
+    assert "me@fig:c" in html and "<nbr-ref label='fig:x.y-1'>" in html
 
 
 def test_named_ranges(report):

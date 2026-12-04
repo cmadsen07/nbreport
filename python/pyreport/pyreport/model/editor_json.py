@@ -112,6 +112,8 @@ def _from(n: Node, parent: str = "") -> Node:
     for k, default in spec.items():
         if k in raw:
             # TipTap writes null for attributes it has no value for (image alt, code language)
+            if t == "image" and k == "width" and not isinstance(raw[k], str):
+                continue  # TipTap's own image width (pixels, from resizing), not PyReport's "1cm" / "50%"
             attrs[k] = copy.deepcopy(default if raw[k] is None else raw[k])
     if attrs:
         out["attrs"] = attrs

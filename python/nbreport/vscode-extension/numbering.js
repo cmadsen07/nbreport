@@ -160,6 +160,11 @@ function hasPlainOutput(cell) {
   return (cell.outputs || []).some((o) => !o.data || !(SPECIAL.some((mime) => o.data[mime]) || o.data[CAPTION_MIME]));
 }
 
+/** A caption format ("Fig. {n}", "Figure {chapter}-{n}") with the number and the chapter filled in. */
+function formatText(fmt, n, chapter) {
+  return String(fmt || "{n}").split("{n}").join(n).split("{chapter}").join(chapter);
+}
+
 /** The kind a label numbers ("fig", "tbl", "eq", "code"), or null for section labels and non-labels. */
 function kindFromLabel(label) {
   if (!isLabel(label)) return null;
@@ -175,8 +180,12 @@ function kindFromLabel(label) {
  * citations: {key: number in order of first use}, lists: {toc: [{level, number, text, appendix, label}],
  * fig: [{text, label}], tbl: [...], code: [...]}}. Headings, appendices (::: appendices), figures, tables,
  * equations and listings are numbered; a "References" heading is counted where the export adds one.
+ * *numbering* (from the report's template profile, as `python -m nbreport references --json` gives it):
+ * {formats: {fig: "Fig. {n}", ...}, chapters: true for "Figure 2.1"}; the default words without it.
  */
-function computeNumbers(cells) {
+function computeNumbers(cells, numbering) {
+  const formats = Object.assign({}, FORMATS, (numbering && numbering.formats) || {});
+  const chapters = !!(numbering && numbering.chapters);
   let heading = [0, 0, 0, 0, 0, 0];
   let appendix = false;
   let lastWasHeading = false;
@@ -195,6 +204,7 @@ function computeNumbers(cells) {
   const heading1 = (title) => {
     heading[0] += 1;
     for (let k = 1; k < 6; k++) heading[k] = 0;
+    if (chapters) for (const k of Object.keys(seq)) seq[k] = 0;
     lists.toc.push({ level: 1, number: chapter(), text: title, appendix: appendix });
   };
 
@@ -204,8 +214,8 @@ function computeNumbers(cells) {
    */
   const number = (kind, label, caption, index) => {
     seq[kind] = (seq[kind] || 0) + 1;
-    const n = String(seq[kind]);
-    const text = FORMATS[kind].replace("{n}", n);
+    const n = chapters && heading[0] ? chapter() + "." + seq[kind] : String(seq[kind]);
+    const text = formatText(formats[kind], n, chapter());
     if (lists[kind]) lists[kind].push({ text: text + (caption ? ": " + caption : ""), label: isLabel(label) ? label : null });
     if (isLabel(label)) {
       labels[label] = { text, number: n, kind, kindName: KIND_NAMES[kind], caption: caption || "", cell: index };
@@ -239,18 +249,20 @@ function computeNumbers(cells) {
         if (b.type === "appendices") {
           appendix = true;
           heading = [0, 0, 0, 0, 0, 0];
+          if (chapters) for (const k of Object.keys(seq)) seq[k] = 0;
         } else if (b.type === "bibliography") {
           sawBibliography = true;
           if (!(b.afterHeading || (b.firstInCell && lastWasHeading))) heading1("References");  // added by the export
         } else if (b.type === "heading") {
           heading[b.level - 1] += 1;
           for (let k = b.level; k < 6; k++) heading[k] = 0;
+          if (b.level === 1 && chapters) for (const k of Object.keys(seq)) seq[k] = 0;
           lists.toc.push({ level: b.level, number: [chapter()].concat(heading.slice(1, b.level)).join("."),
                            text: b.caption, appendix, label: isLabel(b.label) ? b.label : null });
           if (isLabel(b.label) && b.label.startsWith("sec:")) {
             const n = [chapter()].concat(heading.slice(1, b.level)).join(".");
-            const fmt = appendix ? FORMATS.appendix : FORMATS.sec;
-            labels[b.label] = { text: fmt.replace("{n}", n), number: n, kind: "sec",
+            const fmt = appendix ? formats.appendix : formats.sec;
+            labels[b.label] = { text: formatText(fmt, n, chapter()), number: n, kind: "sec",
                                 kindName: appendix ? "Appendix" : "Section", caption: b.caption, cell: index };
             perCell[index].push(b.label);
           }
@@ -278,7 +290,14 @@ function computeNumbers(cells) {
     const label = isLabel(opts.label) ? opts.label : null;
     const caption = opts.caption || "";
     const special = specialOutputs(cell);
+    // a caption may cite: counted where the export puts the caption (with the cell's first output)
+    const citeCaption = () => {
+      for (const key of findCitations(caption)) {
+        if (!(key in citations)) citations[key] = String(Object.keys(citations).length + 1);
+      }
+    };
     if (special.length) {
+      citeCaption();
       special.forEach((s, k) => {
         const lab = k === 0 ? label : null;
         const cap = k === 0 ? caption : "";
@@ -297,6 +316,7 @@ function computeNumbers(cells) {
     const show = opts.show;
     if (show === "none") return;
     if (!hasPlainOutput(cell) && show !== "code" && show !== "code+output") return;  // not in the report
+    citeCaption();
     const kind = kindFromLabel(label);
     if (kind) number(kind, label, caption, index);
   });

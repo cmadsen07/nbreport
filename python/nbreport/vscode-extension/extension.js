@@ -77,6 +77,9 @@ function activate(context) {
   /** True for Jupyter notebooks (every .ipynb is treated as a report). */
   const isReport = (nb) => nb && nb.notebookType === NOTEBOOK_TYPE;
 
+  /** The caption words and chapter numbering of the report's template profile (read with the reference list). */
+  const numberingOf = (notebook) => (refLists.get(notebook.uri.toString()) || {}).numbering || null;
+
   /** Read the reference list with Python (again if *force* or the front matter changed). */
   function loadReferences(notebook, force) {
     if (!isReport(notebook) || notebook.uri.scheme !== "file") return;
@@ -108,6 +111,7 @@ function activate(context) {
               for (const r of entry.list) entry.byKey[r.key] = r;
               entry.warnings = data.warnings || [];
               entry.files = data.files || [];
+              entry.numbering = data.numbering || null;   // the template profile's caption words
               entry.error = null;
             } catch (e) {
               entry.error = "The reference list could not be read: " + e.message;
@@ -133,7 +137,7 @@ function activate(context) {
   function update(notebook, fromLoad) {
     if (!isReport(notebook)) return;
     if (!fromLoad) loadReferences(notebook, false);
-    const result = computeNumbers(cellsOf(notebook));
+    const result = computeNumbers(cellsOf(notebook), numberingOf(notebook));
     numbers.set(notebook.uri.toString(), result);
     const labels = {};
     for (const [label, info] of Object.entries(result.labels)) {
@@ -246,7 +250,7 @@ function activate(context) {
         const m = /@([A-Za-z0-9_:.\-]*)$/.exec(before);
         if (!m) return undefined;
         const nb = vscode.workspace.notebookDocuments.find((n) => n.getCells().some((c) => c.document === document));
-        const result = nb && (numbers.get(nb.uri.toString()) || computeNumbers(cellsOf(nb)));
+        const result = nb && (numbers.get(nb.uri.toString()) || computeNumbers(cellsOf(nb), numberingOf(nb)));
         if (!result) return undefined;
         const range = new vscode.Range(position.translate(0, -m[1].length), position);
         const items = Object.entries(result.labels).map(([label, info], k) => {

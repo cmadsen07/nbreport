@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .convert import convert
 
@@ -18,8 +18,10 @@ class ExportFailed(RuntimeError):
     pass
 
 
-def find_profile(name: Optional[str], front_matter_template: Optional[str] = None):
-    """A template profile: a profile .json path, a profile name from PyReport's profiles, or the sample template."""
+def find_profile(name: Optional[str], front_matter_template: Optional[str] = None, sample: bool = True):
+    """A template profile: a profile .json path, a profile name from PyReport's profiles, or the sample template
+    (with *sample* False: None instead of writing the sample template).
+    """
     from pyreport.export.profile import Profile, list_profiles, profiles_dir
 
     want = name or front_matter_template
@@ -44,11 +46,34 @@ def find_profile(name: Optional[str], front_matter_template: Optional[str] = Non
         raise ExportFailed("several template profiles exist (%s): choose one with `template:` in the front matter, "
                            "--profile, or make one the default (python -m nbreport template --set-default NAME)"
                            % ", ".join(p.name for p in profiles))
+    if not sample:
+        return None
     from pyreport.export.sample_template import build_sample_template
 
     folder = os.path.join(profiles_dir(), "nbreport-sample")
     os.makedirs(folder, exist_ok=True)
     return build_sample_template(os.path.join(folder, "Sample report.dotx"))
+
+
+def numbering_of(meta: Dict[str, Any]) -> Dict[str, Any]:
+    """The caption words and chapter numbering the export will use for a notebook with front matter *meta*
+    (its template profile's ``numbering``), for the VS Code extension: ``{"formats": {"fig": "Fig. {n}", ...},
+    "chapters": False}``. The default words when the profile can't be found (the export says why).
+    """
+    from pyreport.export.profile import DEFAULT_NUMBERING
+    from pyreport.model.structure import DEFAULT_FORMATS
+
+    formats = dict(DEFAULT_FORMATS)
+    chapters = bool(DEFAULT_NUMBERING.get("chapters"))
+    template = meta.get("template") if isinstance(meta.get("template"), str) else None
+    try:
+        prof = find_profile(None, template, sample=False)
+    except Exception:  # ExportFailed, a broken profile file
+        prof = None
+    if prof is not None:
+        formats.update(prof.numbering_formats())
+        chapters = bool(prof.numbering.get("chapters"))
+    return {"formats": formats, "chapters": chapters}
 
 
 def export(nb_path: str, out_base: Optional[str] = None, profile: Optional[str] = None, pdf: bool = False,

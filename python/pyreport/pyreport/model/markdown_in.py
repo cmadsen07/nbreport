@@ -705,6 +705,11 @@ class _Converter:
             if x["type"] == "image" and not x.get("marks"):
                 if single and images:
                     break
+                width = (x.get("attrs") or {}).get("width")
+                if width:
+                    if not single:
+                        return None   # the pictures of a grid share its width: {width=} is not for one of them
+                    img_attrs = {"width": width}
                 images.append({"src": x["attrs"]["src"], "caption": x["attrs"]["alt"]})
                 k += 1
                 continue
@@ -876,7 +881,7 @@ class _Converter:
                 push(S.node("crossRef", target=t.meta["target"], form=t.meta["form"]))
             else:
                 raise MarkdownError("unexpected inline %s" % typ)
-        return out
+        return _image_widths(out)
 
 
 # ===================================================================== ids
@@ -913,6 +918,44 @@ def parse(source: str, id_factory: Callable[[], str] = new_hidden_id, ids: bool 
     if ids:
         warnings += assign_ids(d, id_factory)
     return ParseResult(conv.meta, d, warnings)
+
+
+def _image_widths(inl: List[Node]) -> List[Node]:
+    """``![](a.png){width=1cm}``: the {width=...} right after a picture becomes the picture's width instead of
+    text (only width; anything else stays text).
+    """
+    out: List[Node] = []
+    for x in inl:
+        prev = out[-1] if out else None
+        if (prev is not None and prev["type"] == "image" and not (prev.get("attrs") or {}).get("width")
+                and x["type"] == "text" and x["text"].startswith("{") and x.get("marks") == prev.get("marks")):
+            close = x["text"].find("}")
+            parsed = parse_attrs(x["text"][1:close]) if close > 0 else None
+            if parsed is not None and not parsed.id and not parsed.classes and set(parsed.values) == {"width"}:
+                prev["attrs"]["width"] = parsed.values["width"]
+                rest = x["text"][close + 1:]
+                if rest:
+                    out.append(dict(x, text=rest))
+                continue
+        out.append(x)
+    return out
+
+
+def caption_inlines(text: str) -> List[Node]:
+    """A caption written as one line of text (a code block's caption=, a notebook's #| caption:) as inline
+    nodes: emphasis, code, math, references (@fig:x) and citations work as in a paragraph. Text that is not
+    a single paragraph (a list marker, a heading mark) stays plain text.
+    """
+    if not text or not text.strip():
+        return []
+    try:
+        d = parse(text, ids=False).doc
+    except Exception:  # anything the parser refuses stays as it was typed
+        return [S.text(text)]
+    blocks = d.get("content") or []
+    if len(blocks) != 1 or blocks[0]["type"] != "paragraph":
+        return [S.text(text)]
+    return blocks[0].get("content") or []
 
 
 def _alt_text(t: Token) -> str:
