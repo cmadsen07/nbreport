@@ -111,7 +111,14 @@ def test_m7_acceptance_gui(qtbot, win):
     assert win.controller.wb.sheets[0].row_heights.get(9, 24) > 24
 
 
+COLW = 80
+
+
 def test_overlay_move_resize_and_undo(qtbot, win):
+    # Columns of a fixed width: with the default ones (wider on Windows, whose fonts are wider) the drag target
+    # lies beyond the 800-pixel offscreen screen, where Qt clamps the pointer and the chart lands short.
+    for c in range(10):
+        win.view.setColumnWidth(c, COLW)
     fill(win)
     win.controller.insert_chart(key(win, "D1"), chart_code(win.controller.wb, win.current_sheet_id, (0, 0, 6, 1)))
     win.run_all()
