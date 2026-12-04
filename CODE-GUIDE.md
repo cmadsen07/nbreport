@@ -31,7 +31,7 @@ Two more documents go with it: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how
    __main__.py  the command line: python -m nbreport new|export|paste|add-data|annotate|…
                          │
                          ▼  reused unchanged
- pyreport ── Markdown parser · Word export · annotation editor · Excel/PySheet reading · measurement verdicts
+ pyreport ── Markdown parser · Word export · annotation editor · Excel reading · measurement verdicts
 ```
 
 The key idea: **nbreport does not have its own Word export.** It turns the notebook into the same kind of document PyReport edits, and hands that to PyReport's export, which already handles the template, captions, cross-references, equations, tables and PDF. nbreport is the bridge between Jupyter notebooks and PyReport; the extension makes the notebook show the same numbers the export will produce.
@@ -42,7 +42,7 @@ The key idea: **nbreport does not have its own Word export.** It turns the noteb
 my-report/
     report.ipynb
     images/       setup.png, setup.orig.png (original), setup.annot.json (shapes)
-    data/         CSV, Excel, Touchstone, PySheet files
+    data/         CSV, Excel, Touchstone files
     .vscode/
         settings.json   python.defaultInterpreterPath (the Python with nbreport) + paste settings
         tasks.json      Annotate picture, Export report (Word), Pack report, …
@@ -87,10 +87,10 @@ At export, `convert.py` looks for these formats and creates a real measurement t
 
 ### `sheet(path, range=None, chart=None, as_="table")`
 
-Returns a `SheetFigure`. Its `_repr_mimebundle_` reads the workbook with PyReport's `sheets.load_book` (openpyxl for `.xlsx`, PySheet's own reader for `.pysheet`), resolves the address (`"Results!A1:C5"`; empty means the print area or everything used) and renders:
+Returns a `SheetFigure`. Its `_repr_mimebundle_` reads the workbook with PyReport's `sheets.load_book` (openpyxl for `.xlsx`), resolves the address (`"Results!A1:C5"`; empty means the print area or everything used) and renders:
 
 - a range: `sheets.range_table` (cells, merges, widths) → an HTML table with each cell's style (`sheets.cell_css`)
-- a chart: the chart's cached picture (PySheet), or a note that Excel draws it at export (Excel charts)
+- a chart: a note that Excel draws it at export
 - errors (missing file, unknown sheet) as a red message, never an exception, so the notebook keeps running
 
 Values are the ones saved in the workbook; nothing is recalculated.
@@ -306,7 +306,7 @@ A `.vsix` is a zip with `extension/` (the files), `extension.vsixmanifest` (iden
 | `pyreport.persistence.bundle` | The in-memory document with pictures, outputs and workbooks |
 | `pyreport.export.docx_writer`, `export.profile`, `export.sample_template`, `export.word_pdf` | The Word export, template profiles, the sample template, PDF through Word |
 | `pyreport.pictures`, `pyreport.gui.annotate_dialog` | Drawing annotations; the annotation editor window |
-| `pyreport.sheets`, `pyreport.app.workbooks`, `pyreport.export.excel_charts` | Reading Excel/PySheet workbooks, rendering ranges, Excel chart pictures. `sheets.resolve` also takes **named ranges and Excel tables** (`Book.names`, read by `_xlsx_names` from openpyxl's defined names and `ws.tables`; only names that point at one rectangular range) |
+| `pyreport.sheets`, `pyreport.app.workbooks`, `pyreport.export.excel_charts` | Reading Excel workbooks, rendering ranges, Excel chart pictures. `sheets.resolve` also takes **named ranges and Excel tables** (`Book.names`, read by `_xlsx_names` from openpyxl's defined names and `ws.tables`; only names that point at one rectangular range) |
 | `pyreport.model.measure` | Column roles and PASS/FAIL |
 | `pyreport.model.markdown_in`, `export.docx_writer` | `==highlight==`: the `highlight` mark (`rule_highlight` in the parser, `<w:highlight w:val="yellow"/>` in Word, `[text]{.highlight}` when PyReport writes Markdown; PyReport's own editor has no highlight and drops it) |
 | `pyreport.kernel.session.code_hash` | Detecting outputs made from older code |

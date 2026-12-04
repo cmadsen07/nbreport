@@ -24,8 +24,8 @@ PyReport Markdown document:
   nothing unless they show their code.
 * outputs of :func:`nbreport.measurement_table` become measurement tables
   (PASS/FAIL shading and summary in Word), outputs of :func:`nbreport.sheet`
-  become sheet figures (a native Word table or a picture of an Excel or
-  PySheet range or chart), outputs of :func:`nbreport.figure_grid` become
+  become sheet figures (a native Word table or a picture of an Excel
+  range or chart), outputs of :func:`nbreport.figure_grid` become
   grid figures (sub-figures (a), (b) …; ``@fig:x.a`` or the sub-figure's own
   label refers to one) and outputs of :func:`nbreport.table` Word tables.
 * a pipe table in a markdown cell with a paragraph ``Table: Caption. {#tbl:x}``
@@ -410,7 +410,7 @@ class _Converter:
         self.parts.append("\n".join(lines))
 
     def _sheet(self, spec: Dict[str, Any], label: Optional[str], caption: str) -> None:
-        """Write a sheet() output as a ::: sheet directive, storing the workbook in the bundle (Excel/PySheet;
+        """Write a sheet() output as a ::: sheet directive, storing the workbook in the bundle (Excel;
         out of scope).
         """
         rel = str(spec.get("path") or "")
@@ -422,7 +422,7 @@ class _Converter:
             data = fh.read()
         try:
             wid = self.bundle.add_workbook(data, os.path.basename(full))
-        except Exception as exc:  # not a .pysheet/.xlsx
+        except Exception as exc:  # not an .xlsx
             self.warnings.append("workbook %s: %s" % (rel, exc))
             return
         values = {"src": "workbook:" + wid}

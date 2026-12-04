@@ -48,7 +48,7 @@ See @tbl:missing.
 def _bundle():
     b = new_bundle()
     aid = b.assets.add(b"\x89PNG fake picture", "bench.png", "image/png", "picture")
-    wid = b.add_workbook(b"PK fake workbook", "Budget.pysheet")
+    wid = b.add_workbook(b"PK fake workbook", "Budget.xlsx")
     doc, warnings = ReportDocument.from_markdown(SAMPLE.replace("ASSET", aid).replace("WB", wid), b.document.id)
     assert warnings == []
     b.document = doc
@@ -71,7 +71,7 @@ def test_roundtrip(tmp_path):
     assert c.document.id == b.document.id
     assert c.document.meta == b.document.meta and c.document.doc == b.document.doc
     assert c.assets.get(aid).data == b"\x89PNG fake picture" and c.assets.get(aid).ext == "png"
-    assert c.workbooks[wid].data == b"PK fake workbook" and c.workbooks[wid].ext == "pysheet"
+    assert c.workbooks[wid].data == b"PK fake workbook" and c.workbooks[wid].ext == "xlsx"
     assert c.outputs["code:load"].blobs == [b"\x89PNG plot"]
     assert c.outputs["code:load"].data == b.outputs["code:load"].data
     assert c.fields_cache == b.fields_cache and c.library == b.library and c.bib_files == b.bib_files

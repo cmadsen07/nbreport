@@ -45,7 +45,7 @@ SECTIONS: List[Tuple[str, str, List[str]]] = [
 ]
 OUT_OF_SCOPE = [
     ("pyreport/sheets.py, pyreport/app/workbooks.py, pyreport/export/excel_charts.py",
-     "Excel and PySheet ranges and charts (`sheet()`, `read_range()`); to be replaced by xlwings"),
+     "Excel ranges and charts (`sheet()`, `read_range()`); to be replaced by xlwings"),
     ("pyreport/gui/*, pyreport/kernel/*, pyreport/app/* (other than workbooks), shared/pyshared/*",
      "the PyReport desktop application. nbreport uses only `AnnotateDialog` (the picture annotation window, "
      "`python -m nbreport annotate`) and `kernel.session.code_hash` (a hash of a cell's code)"),

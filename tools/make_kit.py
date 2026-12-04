@@ -5,7 +5,7 @@
 
 The zip holds the guides and the setup script from the repository root, the VS Code extension
 (``nbreport-references-<version>.vsix``, built fresh from ``python/nbreport/vscode-extension``), and the four
-Python packages as source (shared, pysheet, pyreport, nbreport). Tests, CI and packaging files, build outputs,
+Python packages as source (shared, pyreport, nbreport). Tests, CI and packaging files, build outputs,
 caches and the editor's npm sources are left out, and the build stops if any program or batch file would be
 included.
 
@@ -45,7 +45,6 @@ ROOT_ITEMS = ["README.md", "SETUP.md", "CODE-GUIDE.md", "WORD-TEMPLATES.md", "CH
 # (project folder in python/, what to take from it, extra things to skip)
 PROJECTS = [
     ("shared", ["pyproject.toml", "README.md", "pyshared"], []),
-    ("pysheet", ["pyproject.toml", "README.md", "LICENSE*", "pysheet"], []),
     ("pyreport", ["pyproject.toml", "README.md", "pyreport", "docs"],
      ["pyreport/editor_web/src", "pyreport/editor_web/scripts", "package*.json"]),   # the built editor (dist/) stays
     ("nbreport", ["pyproject.toml", "README.md", "nbreport", "vscode-extension", "examples"], []),

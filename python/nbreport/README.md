@@ -8,7 +8,7 @@ Measurement reports as **Jupyter notebooks in VS Code**, exported to your **comp
 amplifier-test/
     report.ipynb        the report: text, code, outputs
     images/             pictures (pasted, annotated, sketches)
-    data/               CSV, Touchstone, Excel and PySheet files
+    data/               CSV, Touchstone and Excel files
     .vscode/            tasks (annotate, export, pack) and settings
 ```
 
@@ -26,7 +26,7 @@ python -m nbreport unpack amplifier-test.nbz    # restores the folder next to it
 In the Python VS Code uses for the notebook (a virtual environment, or simply your normal Python: `python setup_nbreport.py --global` in the kit does that):
 
 ```powershell
-python -m pip install -e shared -e pysheet -e pyreport -e nbreport
+python -m pip install -e shared -e pyreport -e nbreport
 ```
 
 `nbreport` installs `ipykernel`, which VS Code needs to run notebooks. Template profiles are PyReport's (create them in PyReport with *File ▸ Template profiles…*, or pass a profile `.json`); without any, the export uses PyReport's sample template.
@@ -140,7 +140,7 @@ measurement_table(results, tested_by="A. Engineer", equipment="SG-12, SA-7")
 
 shows PASS/FAIL in the notebook (from the Min/Max/Measured columns, names guessed: min/lower/LSL, max/upper/USL, measured/value/actual …) and becomes a measurement table in Word: green/red Result column, summary line and sign-off. Give the cell `#| label: tbl:...` and a caption.
 
-**Excel and PySheet**:
+**Excel**:
 
 ```python
 from nbreport import sheet
@@ -159,7 +159,7 @@ limits = read_range("data/lab.xlsx", "Limits")  # into a DataFrame: the first ro
 raw = read_range("data/lab.xlsx", "Raw data!A1:B30", header=False)
 ```
 
-`read_range(path, range, header=True, index_col=None)` reads a named range, an Excel table or an address (`.xlsx`, `.xlsm`, `.pysheet`) into a pandas DataFrame, with the values saved in the workbook. Show it with `table(...)`, or use `sheet(...)` to show it formatted as in Excel. A sheet with the same name as a named range wins; an unknown name gives an error that lists the names in the workbook.
+`read_range(path, range, header=True, index_col=None)` reads a named range, an Excel table or an address (`.xlsx`, `.xlsm`) into a pandas DataFrame, with the values saved in the workbook. Show it with `table(...)`, or use `sheet(...)` to show it formatted as in Excel. A sheet with the same name as a named range wins; an unknown name gives an error that lists the names in the workbook.
 
 ## References to other documents
 

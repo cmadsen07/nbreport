@@ -613,7 +613,7 @@ const SheetFigure = captioned("sheetFigure", "caption", (body, n) => {
     (chart ? "  ·  chart " + chart : n.attrs.range ? "  ·  " + n.attrs.range.replace(/^.*!/, "") : "") +
     "  ·  " + (n.attrs.as === "image" ? "picture" : "table");
   const edit = el("button", "pr-sheet-edit", "Edit workbook");
-  edit.title = "Open the workbook in PySheet or Excel; saving there updates this figure";
+  edit.title = "Open the workbook in Excel; saving there updates this figure";
   edit.addEventListener("mousedown", (e) => e.stopPropagation());
   edit.addEventListener("click", (e) => {
     e.preventDefault();
@@ -823,7 +823,7 @@ const SLASH_ITEMS = [
   { title: "Picture…", keys: "image figure photo", run: (c) => { send({ type: "request", what: "picture" }); return c; } },
   { title: "Picture grid…", keys: "grid subfigure images photos", run: (c) => { send({ type: "request", what: "grid" }); return c; } },
   { title: "Sketch…", keys: "draw drawing sketch diagram", run: (c) => { send({ type: "request", what: "sketch" }); return c; } },
-  { title: "Sheet figure…", keys: "excel pysheet spreadsheet workbook xlsx chart", run: (c) => { send({ type: "request", what: "sheet" }); return c; } },
+  { title: "Sheet figure…", keys: "excel spreadsheet workbook xlsx chart", run: (c) => { send({ type: "request", what: "sheet" }); return c; } },
   { title: "Divider", keys: "hr rule line", run: (c) => c.setHorizontalRule() },
   { title: "Page break", keys: "pagebreak", run: (c) => c.insertContent({ type: "pageBreak" }) },
   { title: "Table of contents", keys: "toc", run: (c) => c.insertContent({ type: "toc" }) },

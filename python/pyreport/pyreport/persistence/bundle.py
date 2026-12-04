@@ -58,7 +58,8 @@ _ID = re.compile(r"[0-9a-f]{8,64}")
 _EXT = re.compile(r"[a-z0-9]{1,10}")
 _BLOCK_DIR = re.compile(r"[A-Za-z_][A-Za-z0-9_+.\-]{0,99}")
 _BIB = re.compile(r"refs/([A-Za-z0-9_][A-Za-z0-9_.\-]{0,99})\.bib")
-WORKBOOK_EXTS = ("pysheet", "xlsx")
+WORKBOOK_EXTS = ("pysheet", "xlsx")   # read: documents from before PySheet was removed may hold .pysheet
+EMBEDDABLE_EXTS = ("xlsx",)             # embedded from now on
 SETTINGS_KEYS = {"python_executable": (str, type(None)), "template_profile": (str, type(None)),
                  "export": (dict,), "editor": (dict,)}
 
@@ -141,7 +142,7 @@ class AssetStore:
 
 @dataclass
 class Workbook:
-    """An embedded workbook (.pysheet or .xlsx) for sheet figures: id, bytes, name, extension (out of scope)."""
+    """An embedded workbook (.xlsx; .pysheet in older documents) for sheet figures: id, bytes, name, extension (out of scope)."""
     id: str
     data: bytes
     name: str
@@ -179,8 +180,8 @@ class Bundle:
     def add_workbook(self, data: bytes, name: str) -> str:
         """Embed a workbook and return its id; BundleError for other file types."""
         ext = _ext_of(name, "")
-        if ext not in WORKBOOK_EXTS:
-            raise BundleError("only .pysheet and .xlsx workbooks can be embedded, not %r" % name)
+        if ext not in EMBEDDABLE_EXTS:
+            raise BundleError("only .xlsx workbooks can be embedded, not %r" % name)
         wid = content_id(data)
         self.workbooks[wid] = Workbook(wid, bytes(data), name, ext)
         return wid

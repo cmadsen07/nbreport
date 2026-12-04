@@ -14,7 +14,7 @@
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -e shared -e pysheet -e "pyreport[dev]"
+.venv\Scripts\python -m pip install -e shared -e "pyreport[dev]"
 .venv\Scripts\python -m pyreport
 ```
 

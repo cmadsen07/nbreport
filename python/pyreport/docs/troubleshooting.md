@@ -18,7 +18,6 @@ Most settings are made in the program (Kernel ▸ Choose Python…, template pro
 | `recent_files` | File ▸ Open recent |
 | `keep_backup_on_save` | Keep `report.pyreport.bak` when saving (default on) |
 | `autosave_minutes` | How often unsaved work is snapshotted for recovery (default 2; 0 turns it off) |
-| `pysheet_executable` | `PySheet.exe` for editing embedded `.pysheet` workbooks |
 | `window_geometry`, `window_state` | The window's size and dock layout |
 | `show_outline` | Whether the Outline dock is shown |
 
@@ -34,7 +33,7 @@ Edit it only while PyReport is closed.
 
 - **Opening a report never runs code.** Saved outputs and field values are shown as they were.
 - Code runs only after you trust the report; the trust covers its code blocks and field expressions, and is asked again if someone else changes them (see [Code and fields](code.md#trust)). It is not a sandbox: trusted code can do what you can.
-- Data (measurement tables, sheet figures, pictures) never needs trust. Embedded PySheet workbooks keep PySheet's own trust rules when opened in PySheet.
+- Data (measurement tables, sheet figures, pictures) never needs trust.
 - Word and Excel are driven in separate processes with time limits, so a stuck Office dialog never freezes PyReport.
 - **Blur** hides a region in the exported report only; the original picture stays in the `.pyreport` (see [Pictures](pictures.md#annotating)).
 

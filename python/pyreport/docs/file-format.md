@@ -70,7 +70,7 @@ The text PyReport writes reads back as exactly the same document. Where Markdown
 | `document.md` | The report as PyReport Markdown |
 | `assets/` | Pictures and data files, named by content hash, with `index.json` (name, type, import settings) |
 | `annotations/<asset>.json` | Annotation and sketch shapes (vectors) |
-| `workbooks/` | Embedded `.pysheet`/`.xlsx` workbooks with `index.json`; `<id>.render/` holds Excel chart pictures |
+| `workbooks/` | Embedded `.xlsx` workbooks (documents from before PySheet was removed may also hold `.pysheet`, which is no longer shown) with `index.json`; `<id>.render/` holds Excel chart pictures |
 | `outputs/<block>/` | Code outputs (JSON and pictures) |
 | `cache/fields.json` | Last field values |
 | `refs/` | The reference list (CSL-JSON) and imported `.bib` files |

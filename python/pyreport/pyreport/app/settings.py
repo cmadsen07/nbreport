@@ -17,7 +17,6 @@ DEFAULTS: Dict[str, Any] = {
     "window_geometry": None,
     "window_state": None,
     "show_outline": True,
-    "pysheet_executable": None,     # PySheet.exe for editing embedded .pysheet workbooks (M8; else python -m pysheet)
 }
 
 

@@ -4,7 +4,7 @@ This guide explains how the pieces of nbreport fit together: what happens when y
 
 For what each single function does, see [REFERENCE.md](REFERENCE.md): every function, with its signature, a description and where it is called from. That file is generated from the code (`python tools/gen_reference.py`), so it is always complete. This file is written by hand and explains the connections.
 
-Not covered: Excel and PySheet ranges (`sheet()`, `read_range()`, which you plan to replace with xlwings) and the PyReport desktop application.
+Not covered: Excel ranges (`sheet()`, `read_range()`, which you plan to replace with xlwings) and the PyReport desktop application.
 
 ## Contents
 

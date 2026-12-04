@@ -46,7 +46,7 @@ def test_helper_commands(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("script", [os.path.join(PROJECT, "packaging", "build_windows.py"),
-                                    os.path.join(REPO, "pysheet", "packaging", "build_windows.py")])
+])
 def test_build_scripts_refuse_to_build_into_the_repository(script):
     for out in (os.path.join(REPO, "dist"), os.path.join(os.path.dirname(script), "..", "build"), REPO):
         res = subprocess.run([sys.executable, script, "--out", out, "--no-zip"], cwd=os.path.dirname(os.path.dirname(script)),

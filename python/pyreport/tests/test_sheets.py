@@ -20,6 +20,7 @@ from pyreport.persistence.bundle import load_bundle, new_bundle, save_bundle
 import sheetgen
 
 XLSX = sheetgen.xlsx_bytes()
+BUDGET = sheetgen.xlsx_bytes(formula=False)  # a second workbook (other content), its chart drawn by "Excel" below
 
 
 # ----------------------------------------------------------------- reading
@@ -42,28 +43,11 @@ def test_xlsx_values_formats_styles():
     assert [x["name"] for x in SH.describe(book)] == ["Results", "Raw data"]
 
 
-def test_pysheet_cached_values_and_charts():
-    book = SH.load_book(sheetgen.pysheet_bytes(), "pysheet")
-    s = book.sheet()
-    assert s.name == "Budget" and not book.warnings
-    assert s.cells[(3, 1)].text == "200.50" and s.cells[(3, 1)].value == 200.5
-    assert s.cells[(0, 0)].style == {"bold": True, "background": "#ddeeff"}
-    assert s.merges == [(5, 0, 5, 1)]
-    assert [(c.key, c.title, c.width, bool(c.png)) for c in s.charts] == [("E1", "Costs", 200, True)]
-    assert (0, 4) not in s.cells  # the chart's cell is not drawn in the grid
-
-    stale = SH.load_book(sheetgen.pysheet_bytes(uncalculated=True), "pysheet")
-    assert stale.uncalculated == 2 and "recalculate" in stale.warnings[0]
-    assert stale.sheet().charts[0].png is None
-    r = SH.render_html(stale, None, "E1")
-    assert "not calculated" in r["html"] and any("no picture" in w for w in r["warnings"])
-
-
 def test_bad_workbooks():
     with pytest.raises(SH.SheetError):
         SH.load_book(b"not a zip", "xlsx")
-    with pytest.raises(SH.SheetError):
-        SH.load_book(b"not a zip", "pysheet")
+    with pytest.raises(SH.SheetError, match="only .xlsx"):
+        SH.load_book(b"PK", "pysheet")  # PySheet workbooks are no longer read
     with pytest.raises(SH.SheetError):
         SH.load_book(XLSX, "csv")
 
@@ -149,7 +133,7 @@ docno: D
 Results.
 :::
 
-::: sheet {{#fig:cost src=workbook:{p} range=Budget as=image chart=E1}}
+::: sheet {{#fig:cost src=workbook:{p} range=Results as=image chart=1}}
 Costs.
 :::
 
@@ -160,7 +144,8 @@ Raw data.
 
 
 def test_renders_signature_and_chart_cache():
-    b, ids = bundle_with(FIGS, x=("lab.xlsx", XLSX), p=("budget.pysheet", sheetgen.pysheet_bytes()))
+    b, ids = bundle_with(FIGS, x=("lab.xlsx", XLSX), p=("budget.xlsx", BUDGET))
+    W.store_chart_images(b, ids["p"], BUDGET, {"1-1": sheetgen_png()})
     cache = W.BookCache()
     r = W.renders(b, cache)
     assert set(r) == {"tbl:res", "fig:cost", "fig:all"}
@@ -210,9 +195,10 @@ def test_big_table_warns():
 def test_kernel_workbook(tmp_path):
     from pyreport.app.datafiles import DataFiles
 
-    b, ids = bundle_with(FIGS, x=("lab.xlsx", XLSX), p=("budget.pysheet", sheetgen.pysheet_bytes()))
+    b, ids = bundle_with(FIGS, x=("lab.xlsx", XLSX), p=("budget.xlsx", BUDGET))
+    W.store_chart_images(b, ids["p"], BUDGET, {"1-1": sheetgen_png()})
     books = W.kernel_workbooks(b, W.BookCache())
-    assert {"tbl:res", "fig:cost", "fig:all", "lab.xlsx", "lab", "budget.pysheet", "budget"} <= set(books)
+    assert {"tbl:res", "fig:cost", "fig:all", "lab.xlsx", "lab", "budget.xlsx", "budget"} <= set(books)
     assert books["tbl:res"]["sheet"] == "Results" and books["tbl:res"]["range"] == "A1:C5"
     df = DataFiles()
     try:
@@ -230,7 +216,7 @@ def test_kernel_workbook(tmp_path):
         assert rows[0][:2] == ["Gain", 19.634] and len(rows) == 4
         rng = wb.range("A2:B3")
         assert (rng.values.tolist() if hasattr(rng, "values") else rng) == [["Gain", 19.634], ["Return loss", -14.2]]
-        assert ctx.workbook("budget")["B4"] == 200.5
+        assert ctx.workbook("budget")["B2"] == 19.634
         with pytest.raises(DataError, match="no workbook"):
             ctx.workbook("nope")
         with pytest.raises(DataError, match="no sheet"):
@@ -256,7 +242,8 @@ def test_export_tables_charts_pictures(tmp_path):
     from pyreport.export.sample_template import build_sample_template
 
     prof = build_sample_template(str(tmp_path / "t.dotx"))
-    b, ids = bundle_with(FIGS, x=("lab.xlsx", XLSX), p=("budget.pysheet", sheetgen.pysheet_bytes()))
+    b, ids = bundle_with(FIGS, x=("lab.xlsx", XLSX), p=("budget.xlsx", BUDGET))
+    W.store_chart_images(b, ids["p"], BUDGET, {"1-1": sheetgen_png()})
     out = str(tmp_path / "r.docx")
     log = export_docx(b, prof, out)
     z = zipfile.ZipFile(out)

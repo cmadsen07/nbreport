@@ -2,6 +2,8 @@
 
 **Status:** draft 1, 2026-11-28. Based on the requirements interview. Open questions are listed in §14.
 
+> **Note (nbreport kit):** PySheet has since been removed from this repository. PyReport now reads only `.xlsx` workbooks for sheet figures and has its own CSV import wizard; the parts below that mention PySheet describe the original design.
+
 PyReport is a desktop report editor for engineering work. One document holds formatted text, Python code that runs inside the document, measurement data and tables, pictures and sketches, and spreadsheets shown as figures. It exports to DOCX through the company Word template and to PDF through Word. It is built in Python, works offline, and targets Windows first, like PySheet.
 
 ---

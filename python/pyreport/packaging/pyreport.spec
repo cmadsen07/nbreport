@@ -18,8 +18,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))                 # pyreport/ (the project)
 SHARED = os.path.abspath(os.path.join(ROOT, "..", "shared"))          # pyshared (monorepo sibling)
-PYSHEET = os.path.abspath(os.path.join(ROOT, "..", "pysheet"))        # pysheet (monorepo sibling)
-sys.path[0:0] = [ROOT, SHARED, PYSHEET]
+sys.path[0:0] = [ROOT, SHARED]
 from pyreport import __version__  # noqa: E402
 
 excludes = [
@@ -37,9 +36,7 @@ hidden = [
     "win32com", "win32com.client", "pythoncom", "pywintypes",
     "docx", "lxml.etree", "openpyxl", "latex2mathml.converter", "citeproc", "yaml",
     "mdit_py_plugins", "markdown_it",
-    "pysheet.core.workbook", "pysheet.persistence.workbook_file", "pysheet.persistence.export",
-    "pysheet.gui.import_dialog",
-    "numpy", "pandas",  # cells of .pysheet workbooks may hold arrays and tables
+    "numpy", "pandas",
 ]
 datas = []
 
@@ -66,7 +63,7 @@ for path in glob.glob(os.path.join(ROOT, "docs", "*.md")):
 
 a = Analysis(
     [os.path.join(SPECPATH, "launch_app.py"), os.path.join(SPECPATH, "launch_helper.py")],
-    pathex=[ROOT, SHARED, PYSHEET],
+    pathex=[ROOT, SHARED],
     binaries=[],
     datas=datas,
     hiddenimports=hidden,

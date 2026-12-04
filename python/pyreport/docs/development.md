@@ -3,8 +3,7 @@
 ## The repository
 
 ```
-shared/      pyshared: the core shared with PySheet (kernel framing and host, runtime, trust, file container, settings, logs, recovery)
-pysheet/     PySheet, the spreadsheet (unchanged behaviour; PyReport reads .pysheet workbooks through its headless modules)
+shared/      pyshared: PyReport's core (kernel framing and host, runtime, trust, file container, settings, logs, recovery)
 pyreport/    PyReport
   pyreport/          the package: model/, persistence/, kernel/, app/, gui/, export/, sheets.py, pictures.py, editor_web/
   tests/             the test suite, including the user-journey suite
@@ -24,10 +23,10 @@ In the nbreport kit repository these folders (and `SPEC.md`) are under `python/`
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -e "shared[dev]" -e "pysheet[dev]" -e "pyreport[dev]"
+.venv\Scripts\python -m pip install -e "shared[dev]" -e "pyreport[dev]"
 ```
 
-Run tests from inside each project folder (`pyreport/`, `pysheet/`, `shared/`): run from the repository root, the project folders would shadow the installed packages.
+Run tests from inside each project folder (`pyreport/`, `shared/`): run from the repository root, the project folders would shadow the installed packages.
 
 ## Tests
 
@@ -87,8 +86,8 @@ The build fails if any bundled package has a non-permissive licence, and writes 
 
 `.github/workflows/build-windows.yml` runs on every push to `main`, on pull requests and on version tags:
 
-1. **test**: installs the three packages, rebuilds and compares the editor bundle, runs the shared, PyReport and PySheet tests, and PyReport's self-test from source.
-2. **build**: `pyreport/packaging/build_windows.py --out <runner temp>` runs PyInstaller with `packaging/pyreport.spec`, then the frozen app's `--self-test`, and zips `PyReport/`. PySheet's portable folder is built the same way. Both are uploaded as artifacts with the self-test reports.
+1. **test**: installs the packages, rebuilds and compares the editor bundle, runs the shared, PyReport and nbreport tests, and PyReport's self-test from source.
+2. **build**: `pyreport/packaging/build_windows.py --out <runner temp>` runs PyInstaller with `packaging/pyreport.spec`, then the frozen app's `--self-test`, and zips `PyReport/`. It is uploaded as an artifact with the self-test report, together with the two nbreport kits.
 
 The portable folder contains `PyReport.exe`, `pyreport-helper.exe` (runs Word and Excel in a separate process), `_internal/` (Python, Qt, the editor page and `kernel_src/`, the kernel sources for the user's own Python), `docs/` and `portable.txt`.
 

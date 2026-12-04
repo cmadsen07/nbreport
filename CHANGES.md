@@ -36,9 +36,18 @@ Files the guides refer to that were missing from the repository are back, taken 
 
 - `nbreport-references-0.4.0.vsix`, built from `python/nbreport/vscode-extension` with `nbreport.vsix.build_vsix`.
 - PyReport's editor source: `editor_web/src/` (`editor.js`, `codeblock.js`), `scripts/build.mjs`, `package.json` and `package-lock.json`. `npm ci && npm run build` gives a `dist/editor.js` identical to the committed one.
-- Tests: `python/nbreport/tests/test_nbreport.py` and `test_vscode_extension.py` (which runs `test/suite.js` in VS Code with `NBREPORT_TEST_VSCODE=1`), and the shared, PyReport and PySheet suites.
-- CI and packaging: `.github/workflows/build-windows.yml`, `python/pyreport/packaging/`, `python/pysheet/packaging/`, `python/SPEC.md`, PyReport's `examples/`.
+- Tests: `python/nbreport/tests/test_nbreport.py` and `test_vscode_extension.py` (which runs `test/suite.js` in VS Code with `NBREPORT_TEST_VSCODE=1`), and the shared and PyReport suites.
+- CI and packaging: `.github/workflows/build-windows.yml`, `python/pyreport/packaging/`, `python/SPEC.md`, PyReport's `examples/`.
 - `tools/make_kit.py` builds the kit zip and the mail-safe kit (`--mail-safe`, see MAIL-SAFE.md).
+
+## PySheet removed
+
+PySheet is no longer part of the kit: `python/pysheet` is gone, and the setup script installs three packages (pyshared, pyreport, nbreport).
+
+- Sheet figures, `sheet()` and `read_range()` take Excel workbooks (`.xlsx`) only. A `.pyreport` saved earlier with a `.pysheet` workbook still opens, but that figure shows an error instead of the sheet.
+- The CSV import wizard is now PyReport's own (`pyreport/gui/import_dialog.py`), with the same options as before.
+- *Edit workbook* opens the workbook in Excel; the `pysheet_executable` setting is gone.
+- PyReport's `m8-demo.pyreport` no longer has the PySheet budget figures.
 
 Without Office's `MML2OMML.XSL` (a computer without Office, or CI), equations are exported as text or pictures; the tests that check Word equations are then skipped, and the self-test says so instead of failing.
 

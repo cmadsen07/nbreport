@@ -11,7 +11,7 @@ In a notebook::
     figure_grid("top", "bottom", fig, cols=3)    # pictures and plots side by side: (a), (b), (c)
     table(df)                                    # a DataFrame or list of rows as a Word table
     measurement_table(df)                        # PASS/FAIL from Min/Max/Measured columns
-    sheet("data/budget.xlsx", "Results!A1:F30")  # an Excel or PySheet range as a table
+    sheet("data/budget.xlsx", "Results!A1:F30")  # an Excel range as a table
     sheet("data/lab.xlsx", "Limits")             # a named range (or Excel table) of the workbook
     sheet("data/lab.xlsx", "Results", chart=1)   # a chart of the workbook
     read_range("data/lab.xlsx", "Limits")        # a named range or range as a DataFrame
@@ -214,7 +214,7 @@ def sheet(path: str, range: Optional[str] = None, chart: Any = None, as_: str = 
 
     *path* is relative to the notebook (``data/lab.xlsx``).  *as_*: ``"table"``
     (a Word table, up to ~400 cells) or ``"image"``.  *chart*: the chart's
-    position on the sheet for Excel (1, 2, …) or its cell for PySheet (``"E1"``).
+    position on the sheet (1, 2, …).
     Values are the ones saved in the workbook; nothing is recalculated.
     """
     if as_ not in ("table", "image"):

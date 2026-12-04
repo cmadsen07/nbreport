@@ -1,6 +1,6 @@
 # Sheet figures
 
-A sheet figure shows part of a PySheet (`.pysheet`) or Excel (`.xlsx`) workbook in the report: a range of cells as a table, or a chart as a picture. A copy of the workbook is stored inside the `.pyreport`.
+A sheet figure shows part of an Excel (`.xlsx`) workbook in the report: a range of cells as a table, or a chart as a picture. A copy of the workbook is stored inside the `.pyreport`.
 
 ## Inserting
 
@@ -28,24 +28,21 @@ Double-click the figure later to change the sheet, range, chart or export type. 
 
 PyReport shows the values saved in the workbook and never recalculates it:
 
-- `.pysheet`: PySheet's last calculated results.
-- `.xlsx`: the values Excel saved with the file.
+- the values Excel saved with the `.xlsx` file.
 
 If the workbook was saved without calculating (formulas without a saved result), a warning appears under the figure and in the export log. Open the workbook (see below), recalculate and save.
 
 ## Charts
 
-- **PySheet charts** are shown from the picture PySheet saved with the workbook. A chart that was never calculated shows a placeholder.
 - **Excel charts** are drawn by Excel itself: when an `.xlsx` with charts is added or changed, PyReport asks a hidden Excel, in the background, to export each chart as a picture (this takes a few seconds). The pictures are stored in the `.pyreport`, so they are there later even without Excel. Without Excel, a placeholder with a warning is shown.
 
 ## Editing the workbook
 
 Click **Edit workbook** on the figure (or in its dialog):
 
-- The stored workbook is written to a private work folder and opened in **PySheet** (for `.pysheet`) or in the program Windows uses for `.xlsx` (normally **Excel**).
+- The stored workbook is written to a private work folder and opened in the program Windows uses for `.xlsx` (normally **Excel**).
 - Edit and **save** there as usual. Every save is copied back into the report: the figure is redrawn and the report is marked as changed. Remember to save the report too.
 - Closing the report while a workbook is still open there asks first, because saves after that are not copied back.
-- PySheet is found through the `pysheet_executable` setting, then `PySheet.exe` next to PyReport, then (when PyReport runs from source) `python -m pysheet`.
 
 ## Reading values from code
 

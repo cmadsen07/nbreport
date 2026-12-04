@@ -10,7 +10,7 @@ What it does:
 1. checks the Python (3.11 or newer, 64-bit)
 2. creates a virtual environment (``--venv``, default ``%USERPROFILE%\\nbreport-env``), or with
    ``--global`` uses the Python that runs this script (your normal Python: no environment to select)
-3. installs the four packages from ``python/`` into it: pyshared, pysheet, pyreport, nbreport
+3. installs the three packages from ``python/`` into it: pyshared, pyreport, nbreport
    (and their dependencies: PySide6, pandas, matplotlib, python-docx, openpyxl, ipykernel, ...)
 4. checks that nbreport imports and runs
 5. installs the VS Code extension (``nbreport-references-*.vsix``) with VS Code's ``code`` command
@@ -31,7 +31,7 @@ import sys
 import venv
 
 KIT = os.path.dirname(os.path.abspath(__file__))
-PACKAGES = ["shared", "pysheet", "pyreport", "nbreport"]   # in dependency order
+PACKAGES = ["shared", "pyreport", "nbreport"]   # in dependency order
 
 
 def say(text: str) -> None:

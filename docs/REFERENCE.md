@@ -44,7 +44,7 @@ add_data()                                   # pick files: copied into data/
 figure_grid("top", "bottom", fig, cols=3)    # pictures and plots side by side: (a), (b), (c)
 table(df)                                    # a DataFrame or list of rows as a Word table
 measurement_table(df)                        # PASS/FAIL from Min/Max/Measured columns
-sheet("data/budget.xlsx", "Results!A1:F30")  # an Excel or PySheet range as a table
+sheet("data/budget.xlsx", "Results!A1:F30")  # an Excel range as a table
 sheet("data/lab.xlsx", "Limits")             # a named range (or Excel table) of the workbook
 sheet("data/lab.xlsx", "Results", chart=1)   # a chart of the workbook
 read_range("data/lab.xlsx", "Limits")        # a named range or range as a DataFrame
@@ -272,7 +272,7 @@ A workbook range (``"Results!A1:F30"``; empty: the print area or everything used
 
 *path* is relative to the notebook (``data/lab.xlsx``).  *as_*: ``"table"``
 (a Word table, up to ~400 cells) or ``"image"``.  *chart*: the chart's
-position on the sheet for Excel (1, 2, …) or its cell for PySheet (``"E1"``).
+position on the sheet (1, 2, …).
 Values are the ones saved in the workbook; nothing is recalculated.
 
 <sub>line 209</sub>
@@ -1247,7 +1247,7 @@ local = read_range("data/lab.xlsx", "Results!LocalName")   # a name that belongs
 * ``header`` -- the first row holds the column titles (default); ``False``: columns 0, 1, 2 …
 * ``index_col`` -- a column (title or number) to use as the index
 
-Works for ``.xlsx``/``.xlsm`` and PySheet workbooks.  Values are the ones
+Works for ``.xlsx``/``.xlsm`` workbooks.  Values are the ones
 saved in the workbook (save it in Excel first; nothing is recalculated).
 To show the range formatted as in Excel, use ``sheet(path, range)``.
 
@@ -1293,8 +1293,8 @@ PyReport Markdown document:
   nothing unless they show their code.
 * outputs of :func:`nbreport.measurement_table` become measurement tables
   (PASS/FAIL shading and summary in Word), outputs of :func:`nbreport.sheet`
-  become sheet figures (a native Word table or a picture of an Excel or
-  PySheet range or chart), outputs of :func:`nbreport.figure_grid` become
+  become sheet figures (a native Word table or a picture of an Excel
+  range or chart), outputs of :func:`nbreport.figure_grid` become
   grid figures (sub-figures (a), (b) …; ``@fig:x.a`` or the sub-figure's own
   label refers to one) and outputs of :func:`nbreport.table` Word tables.
 * a pipe table in a markdown cell with a paragraph ``Table: Caption. {#tbl:x}``
@@ -1336,7 +1336,7 @@ saved in the notebook (run it in VS Code first).
 | [`_Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell) | Add a Markdown cell to the report. A picture alone in its paragraph (![Caption](a.png){#fig:x width=70%}) becomes a ::: figure directive with the picture stored in the bundle; pictures inside text become inline pictures; "Table: ..." captions next to tables are kept with their table; fenced code and code spans are left alone. |
 | [`_Converter._outputs`](#nbreport-convert-converter-outputs) | (PyReport output items, blobs, special nbreport outputs). |
 | [`_Converter._measurement`](#nbreport-convert-converter-measurement) | Write a measurement_table() output as a ::: measurement directive (a pipe table with roles, sign-off values and the caption). |
-| [`_Converter._sheet`](#nbreport-convert-converter-sheet) | Write a sheet() output as a ::: sheet directive, storing the workbook in the bundle (Excel/PySheet; out of scope). |
+| [`_Converter._sheet`](#nbreport-convert-converter-sheet) | Write a sheet() output as a ::: sheet directive, storing the workbook in the bundle (Excel; out of scope). |
 | [`_Converter._grid`](#nbreport-convert-converter-grid) | Write a figure_grid() output as a ::: grid directive: the pictures (stored in the bundle) with their sub-captions, the number of columns, the cell's label and caption. |
 | [`_Converter._table`](#nbreport-convert-converter-table) | Write a table() output as a ::: table directive (a pipe table and the caption). |
 | [`_Converter._collect_aliases`](#nbreport-convert-converter-collect-aliases) | Sub-figure labels of picture grids: ``fig:front`` -> ``fig:board.a``. |
@@ -1641,7 +1641,7 @@ values and the caption).
 _sheet(self, spec: Dict[str, Any], label: Optional[str], caption: str) -> None
 ```
 
-Write a sheet() output as a ::: sheet directive, storing the workbook in the bundle (Excel/PySheet;
+Write a sheet() output as a ::: sheet directive, storing the workbook in the bundle (Excel;
 out of scope).
 
 *Called from:* [`_Converter.code_cell`](#nbreport-convert-converter-code-cell)
@@ -2595,7 +2595,7 @@ A report is a folder::
 amplifier-test/
     report.ipynb
     images/        pictures (pasted, annotated, sketches)
-    data/          CSV, Touchstone, Excel and PySheet files
+    data/          CSV, Touchstone and Excel files
     .vscode/       tasks (annotate, export, pack) and paste settings
 
 ```
@@ -8444,7 +8444,7 @@ Rules:
 | [`AssetStore.ids`](#pyreport-persistence-bundle-assetstore-ids) | The stored ids, sorted. |
 | [`AssetStore.remove`](#pyreport-persistence-bundle-assetstore-remove) | Forget an asset (no error if it isn't there). |
 | [`AssetStore._put`](#pyreport-persistence-bundle-assetstore-put) | Store an Asset as it is (when loading a file). |
-| [`Workbook`](#pyreport-persistence-bundle-workbook) | An embedded workbook (.pysheet or .xlsx) for sheet figures: id, bytes, name, extension (out of scope). |
+| [`Workbook`](#pyreport-persistence-bundle-workbook) | An embedded workbook (.xlsx; .pysheet in older documents) for sheet figures: id, bytes, name, extension (out of scope). |
 | [`Outputs`](#pyreport-persistence-bundle-outputs) | Stored outputs of one code block: a JSON description and binary blobs it refers to by index. |
 | [`Bundle`](#pyreport-persistence-bundle-bundle) | Everything a report consists of, in memory: the document, the assets (pictures, data), annotation layers per picture, workbooks and their renders, the last outputs of each code block, the last field values, the reference library (CSL items), BibTeX files, settings and members kept for newer versions. nbreport builds one per export (convert.py); PyReport saves it as a .pyreport file. |
 | [`Bundle.add_workbook`](#pyreport-persistence-bundle-bundle-add-workbook) | Embed a workbook and return its id; BundleError for other file types. |
@@ -8471,7 +8471,7 @@ class BundleError(ContainerError)
 
 The file is not a valid PyReport document.
 
-<sub>line 66</sub>
+<sub>line 67</sub>
 
 <a id="pyreport-persistence-bundle-content-id"></a>
 
@@ -8485,7 +8485,7 @@ The id of stored data: the first 16 hex digits of its SHA-256, so the same pictu
 
 *Called from:* [`AssetStore.add`](#pyreport-persistence-bundle-assetstore-add), [`Bundle.add_workbook`](#pyreport-persistence-bundle-bundle-add-workbook)
 
-<sub>line 72</sub>
+<sub>line 73</sub>
 
 <a id="pyreport-persistence-bundle-ext-of"></a>
 
@@ -8499,7 +8499,7 @@ A safe file extension from a name (letters/digits only), or *fallback*.
 
 *Called from:* [`AssetStore.add`](#pyreport-persistence-bundle-assetstore-add), [`Bundle.add_workbook`](#pyreport-persistence-bundle-bundle-add-workbook)
 
-<sub>line 77</sub>
+<sub>line 78</sub>
 
 <a id="pyreport-persistence-bundle-asset"></a>
 
@@ -8512,7 +8512,7 @@ class Asset
 A file stored in the bundle: id (content hash), bytes, kind (picture, data, sketch, file), original name,
 MIME type, metadata and extension.
 
-<sub>line 84</sub>
+<sub>line 85</sub>
 
 <a id="pyreport-persistence-bundle-asset-index-entry"></a>
 
@@ -8526,7 +8526,7 @@ The asset's entry in assets/index.json (kind, name, mime, ext, size, sha256, met
 
 *Called from:* [`build_members`](#pyreport-persistence-bundle-build-members)
 
-<sub>line 96</sub>
+<sub>line 97</sub>
 
 <a id="pyreport-persistence-bundle-assetstore"></a>
 
@@ -8538,7 +8538,7 @@ class AssetStore
 
 Embedded files, keyed by a content id (the same bytes are stored once).
 
-<sub>line 102</sub>
+<sub>line 103</sub>
 
 <a id="pyreport-persistence-bundle-assetstore-init"></a>
 
@@ -8552,7 +8552,7 @@ An empty store.
 
 *Called from:* [`pyreport.export.docx_writer.ExportError.__init__`](#pyreport-export-docx-writer-exporterror-init)
 
-<sub>line 105</sub>
+<sub>line 106</sub>
 
 <a id="pyreport-persistence-bundle-assetstore-add"></a>
 
@@ -8566,7 +8566,7 @@ Store *data* (once per content) and return its id; documents refer to it as asse
 
 *Called from:* [`nbreport.figures.read_range`](#nbreport-figures-read-range), [`nbreport.convert._Converter._picture`](#nbreport-convert-converter-picture), [`nbreport.convert._Converter._grid`](#nbreport-convert-converter-grid), [`nbreport.wordtemplate._parts`](#nbreport-wordtemplate-parts), [`nbreport.testsuite.results_sheet`](#nbreport-testsuite-results-sheet), [`pyreport.model.schema._inlines`](#pyreport-model-schema-inlines), [`pyreport.model.markdown_in.assign_ids`](#pyreport-model-markdown-in-assign-ids), [`pyreport.model.markdown_out._Inline.text`](#pyreport-model-markdown-out-inline-text), [`pyreport.export.profile.inspect_template`](#pyreport-export-profile-inspect-template), [`pyreport.export.docx_writer.DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id), [`pyreport.export.docx_writer.DocxWriter.heading_style`](#pyreport-export-docx-writer-docxwriter-heading-style), [`pyreport.export.docx_writer.DocxWriter._style_numpr`](#pyreport-export-docx-writer-docxwriter-style-numpr), [`pyreport.export.docx_writer.DocxWriter.bookmark_name`](#pyreport-export-docx-writer-docxwriter-bookmark-name), [`pyreport.export.docx_writer.DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`pyreport.export.docx_writer.DocxWriter._all_parts`](#pyreport-export-docx-writer-docxwriter-all-parts), [`_load`](#pyreport-persistence-bundle-load)
 
-<sub>line 109</sub>
+<sub>line 110</sub>
 
 <a id="pyreport-persistence-bundle-assetstore-get"></a>
 
@@ -8580,7 +8580,7 @@ The Asset with this id (KeyError if missing).
 
 *Called from:* [`nbreport._this_notebook`](#nbreport-this-notebook), [`nbreport.figures._exported`](#nbreport-figures-exported), [`nbreport.figures.Caption.word`](#nbreport-figures-caption-word), [`nbreport.figures._show_caption`](#nbreport-figures-show-caption), [`nbreport.figures._pre_run_cell`](#nbreport-figures-pre-run-cell), [`nbreport.figures._post_run_cell`](#nbreport-figures-post-run-cell), [`nbreport.figures.FigureGrid._src`](#nbreport-figures-figuregrid-src), [`nbreport.figures.FigureGrid._repr_mimebundle_`](#nbreport-figures-figuregrid-repr-mimebundle), [`nbreport.figures.figure_grid`](#nbreport-figures-figure-grid), [`nbreport.figures.table`](#nbreport-figures-table), [`nbreport.figures.read_range`](#nbreport-figures-read-range), [`nbreport.convert.read_notebook`](#nbreport-convert-read-notebook), [`nbreport.convert.front_matter`](#nbreport-convert-front-matter), [`nbreport.convert._cell_id`](#nbreport-convert-cell-id), [`nbreport.convert._Converter._picture`](#nbreport-convert-converter-picture), [`nbreport.convert._Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`nbreport.convert._Converter._outputs`](#nbreport-convert-converter-outputs), [`nbreport.convert._Converter._measurement`](#nbreport-convert-converter-measurement), [`nbreport.convert._Converter._sheet`](#nbreport-convert-converter-sheet), [`nbreport.convert._Converter._grid`](#nbreport-convert-converter-grid), [`nbreport.convert._Converter._table`](#nbreport-convert-converter-table), [`nbreport.convert._Converter._collect_aliases`](#nbreport-convert-converter-collect-aliases), [`nbreport.convert._Converter.code_cell`](#nbreport-convert-converter-code-cell), [`nbreport.convert._Converter.convert`](#nbreport-convert-converter-convert), [`nbreport.convert._Converter._cites`](#nbreport-convert-converter-cites), [`nbreport.references.to_csl`](#nbreport-references-to-csl), [`nbreport.references.load_file`](#nbreport-references-load-file), [`nbreport.references.load`](#nbreport-references-load), [`nbreport.export.export`](#nbreport-export-export), [`nbreport.wordtemplate._revision_table`](#nbreport-wordtemplate-revision-table), [`nbreport.wordtemplate._properties`](#nbreport-wordtemplate-properties), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`nbreport.wordtemplate.make_profile`](#nbreport-wordtemplate-make-profile), [`nbreport.wordtemplate.summary`](#nbreport-wordtemplate-summary), [`nbreport.wordtemplate.summary.placed`](#nbreport-wordtemplate-summary-placed), [`nbreport.files._is_sketch`](#nbreport-files-is-sketch), [`nbreport.files.extract_attachments`](#nbreport-files-extract-attachments), [`nbreport.testsuite.area_notebook`](#nbreport-testsuite-area-notebook), [`nbreport.vsix.manifest`](#nbreport-vsix-manifest), [`nbreport.vsix.code_cli`](#nbreport-vsix-code-cli), [`nbreport.__main__.main`](#nbreport-main-main), [`pyreport.model.schema.node`](#pyreport-model-schema-node), [`pyreport.model.schema.attrs_of`](#pyreport-model-schema-attrs-of), [`pyreport.model.schema.walk`](#pyreport-model-schema-walk), [`pyreport.model.schema.validate`](#pyreport-model-schema-validate), [`pyreport.model.schema._check_keys`](#pyreport-model-schema-check-keys), [`pyreport.model.schema._check_attrs`](#pyreport-model-schema-check-attrs), [`pyreport.model.schema._block`](#pyreport-model-schema-block), [`pyreport.model.schema._inlines`](#pyreport-model-schema-inlines), [`pyreport.model.schema._clean_attrs`](#pyreport-model-schema-clean-attrs), [`pyreport.model.schema._mark_key`](#pyreport-model-schema-mark-key), [`pyreport.model.schema._norm_marks`](#pyreport-model-schema-norm-marks), [`pyreport.model.schema._same_marks`](#pyreport-model-schema-same-marks), [`pyreport.model.schema._has`](#pyreport-model-schema-has), [`pyreport.model.schema._without`](#pyreport-model-schema-without), [`pyreport.model.schema.normalize_inlines`](#pyreport-model-schema-normalize-inlines), [`pyreport.model.schema._link_attrs`](#pyreport-model-schema-link-attrs), [`pyreport.model.schema._pair_ok`](#pyreport-model-schema-pair-ok), [`pyreport.model.schema._can_be_tight`](#pyreport-model-schema-can-be-tight), [`pyreport.model.schema._must_be_tight`](#pyreport-model-schema-must-be-tight), [`pyreport.model.schema.normalize`](#pyreport-model-schema-normalize), [`pyreport.model.schema._norm_block`](#pyreport-model-schema-norm-block), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.list`](#pyreport-model-markdown-in-converter-list), [`pyreport.model.markdown_in._Converter._strip_task_marker`](#pyreport-model-markdown-in-converter-strip-task-marker), [`pyreport.model.markdown_in._Converter._caption`](#pyreport-model-markdown-in-converter-caption), [`pyreport.model.markdown_in._Converter._images_then_caption`](#pyreport-model-markdown-in-converter-images-then-caption), [`pyreport.model.markdown_in._Converter.known_directive`](#pyreport-model-markdown-in-converter-known-directive), [`pyreport.model.markdown_in._Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_in.assign_ids`](#pyreport-model-markdown-in-assign-ids), [`pyreport.model.markdown_out._Inline.close_mark`](#pyreport-model-markdown-out-inline-close-mark), [`pyreport.model.markdown_out._Inline.write`](#pyreport-model-markdown-out-inline-write), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.markdown_out._Blocks.captions`](#pyreport-model-markdown-out-blocks-captions), [`pyreport.model.markdown_out._Blocks.table`](#pyreport-model-markdown-out-blocks-table), [`pyreport.model.markdown_out._Blocks.list`](#pyreport-model-markdown-out-blocks-list), [`pyreport.model.markdown_out._Blocks._bullet`](#pyreport-model-markdown-out-blocks-bullet), [`pyreport.model.markdown_out._Blocks._delim`](#pyreport-model-markdown-out-blocks-delim), [`pyreport.model.markdown_out._strip_private`](#pyreport-model-markdown-out-strip-private), [`pyreport.model.markdown_out.to_markdown`](#pyreport-model-markdown-out-to-markdown), [`pyreport.model.document.ReportDocument.blocks_with_ids`](#pyreport-model-document-reportdocument-blocks-with-ids), [`pyreport.model.document.ReportDocument.executable_items`](#pyreport-model-document-reportdocument-executable-items), [`pyreport.model.document.ReportDocument.broken_refs`](#pyreport-model-document-reportdocument-broken-refs), [`pyreport.model.document.ReportDocument.broken_refs.ok`](#pyreport-model-document-reportdocument-broken-refs-ok), [`pyreport.model.document.ReportDocument._sources`](#pyreport-model-document-reportdocument-sources), [`pyreport.model.structure.is_appendices_marker`](#pyreport-model-structure-is-appendices-marker), [`pyreport.model.structure._caption_text`](#pyreport-model-structure-caption-text), [`pyreport.model.structure.kind_of`](#pyreport-model-structure-kind-of), [`pyreport.model.structure._walk_top`](#pyreport-model-structure-walk-top), [`pyreport.model.structure._year`](#pyreport-model-structure-year), [`pyreport.model.structure._names`](#pyreport-model-structure-names), [`pyreport.model.structure.short_author`](#pyreport-model-structure-short-author), [`pyreport.model.structure.short_reference`](#pyreport-model-structure-short-reference), [`pyreport.model.structure.reference_text`](#pyreport-model-structure-reference-text), [`pyreport.model.structure.structure`](#pyreport-model-structure-structure), [`pyreport.model.bibtex.latex_to_text`](#pyreport-model-bibtex-latex-to-text), [`pyreport.model.bibtex.latex_to_text.accent`](#pyreport-model-bibtex-latex-to-text-accent), [`pyreport.model.bibtex._value`](#pyreport-model-bibtex-value), [`pyreport.model.bibtex.to_csl`](#pyreport-model-bibtex-to-csl), [`pyreport.model.measure.roles_of`](#pyreport-model-measure-roles-of), [`pyreport.model.measure._cell_text`](#pyreport-model-measure-cell-text), [`pyreport.model.measure.header_texts`](#pyreport-model-measure-header-texts), [`pyreport.model.measure.table_values`](#pyreport-model-measure-table-values), [`pyreport.model.measure.verdict_of`](#pyreport-model-measure-verdict-of), [`pyreport.export.profile.list_field`](#pyreport-export-profile-list-field), [`pyreport.export.profile.Profile.from_dict`](#pyreport-export-profile-profile-from-dict), [`pyreport.export.profile._sdt_info`](#pyreport-export-profile-sdt-info), [`pyreport.export.profile.inspect_template`](#pyreport-export-profile-inspect-template), [`pyreport.export.profile.suggest_profile`](#pyreport-export-profile-suggest-profile), [`pyreport.export.docx_writer._mml2omml`](#pyreport-export-docx-writer-mml2omml), [`pyreport.export.docx_writer._fences`](#pyreport-export-docx-writer-fences), [`pyreport.export.docx_writer.DocxWriter.__init__`](#pyreport-export-docx-writer-docxwriter-init), [`pyreport.export.docx_writer.DocxWriter.__init__.field_value`](#pyreport-export-docx-writer-docxwriter-init-field-value), [`pyreport.export.docx_writer.DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id), [`pyreport.export.docx_writer.DocxWriter.heading_style`](#pyreport-export-docx-writer-docxwriter-heading-style), [`pyreport.export.docx_writer.DocxWriter._create_bibliography_style`](#pyreport-export-docx-writer-docxwriter-create-bibliography-style), [`pyreport.export.docx_writer.DocxWriter._abstract_of`](#pyreport-export-docx-writer-docxwriter-abstract-of), [`pyreport.export.docx_writer.DocxWriter._heading_ilvl`](#pyreport-export-docx-writer-docxwriter-heading-ilvl), [`pyreport.export.docx_writer.DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id), [`pyreport.export.docx_writer.DocxWriter.numbered_label`](#pyreport-export-docx-writer-docxwriter-numbered-label), [`pyreport.export.docx_writer.DocxWriter.next_caption`](#pyreport-export-docx-writer-docxwriter-next-caption), [`pyreport.export.docx_writer.DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`pyreport.export.docx_writer.DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`pyreport.export.docx_writer.DocxWriter.field_text`](#pyreport-export-docx-writer-docxwriter-field-text), [`pyreport.export.docx_writer.DocxWriter.citation_text`](#pyreport-export-docx-writer-docxwriter-citation-text), [`pyreport.export.docx_writer.DocxWriter.cross_ref`](#pyreport-export-docx-writer-docxwriter-cross-ref), [`pyreport.export.docx_writer.DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`pyreport.export.docx_writer.DocxWriter.picture_runs`](#pyreport-export-docx-writer-docxwriter-picture-runs), [`pyreport.export.docx_writer.DocxWriter._num_id`](#pyreport-export-docx-writer-docxwriter-num-id), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`pyreport.export.docx_writer.DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`pyreport.export.docx_writer.DocxWriter.sheet_figure`](#pyreport-export-docx-writer-docxwriter-sheet-figure), [`pyreport.export.docx_writer.DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`pyreport.export.docx_writer.DocxWriter.sheet_table`](#pyreport-export-docx-writer-docxwriter-sheet-table), [`pyreport.export.docx_writer.DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`pyreport.export.docx_writer.DocxWriter.grid`](#pyreport-export-docx-writer-docxwriter-grid), [`pyreport.export.docx_writer.DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.export.docx_writer.DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`pyreport.export.docx_writer.DocxWriter._controls`](#pyreport-export-docx-writer-docxwriter-controls), [`pyreport.export.docx_writer.DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`pyreport.export.docx_writer.DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields), [`pyreport.export.docx_writer.DocxWriter._set_custom_property`](#pyreport-export-docx-writer-docxwriter-set-custom-property), [`pyreport.export.docx_writer.DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`pyreport.export.docx_writer.DocxWriter._insert_body`](#pyreport-export-docx-writer-docxwriter-insert-body), [`pyreport.export.docx_writer.DocxWriter.list_block`](#pyreport-export-docx-writer-docxwriter-list-block), [`pyreport.export.docx_writer.DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`pyreport.export.docx_writer.DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.export.docx_writer.DocxWriter._toc_entry`](#pyreport-export-docx-writer-docxwriter-toc-entry), [`pyreport.export.docx_writer.DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build), [`pyreport.export.helper.environment`](#pyreport-export-helper-environment), [`build_members`](#pyreport-persistence-bundle-build-members), [`_load`](#pyreport-persistence-bundle-load), [`_load_outputs`](#pyreport-persistence-bundle-load-outputs), [`pyreport.pictures.normalize_layer`](#pyreport-pictures-normalize-layer), [`pyreport.pictures.is_empty`](#pyreport-pictures-is-empty), [`pyreport.pictures.next_marker`](#pyreport-pictures-next-marker), [`pyreport.pictures.offscreen_fonts`](#pyreport-pictures-offscreen-fonts), [`pyreport.pictures.draw_shapes`](#pyreport-pictures-draw-shapes), [`pyreport.pictures.composite`](#pyreport-pictures-composite), [`pyreport.pictures.Compositor.picture`](#pyreport-pictures-compositor-picture), [`pyreport.pictures.Compositor.version`](#pyreport-pictures-compositor-version)
 
-<sub>line 117</sub>
+<sub>line 118</sub>
 
 <a id="pyreport-persistence-bundle-assetstore-contains"></a>
 
@@ -8592,7 +8592,7 @@ __contains__(self, aid: str) -> bool
 
 True if an asset with this id is stored.
 
-<sub>line 121</sub>
+<sub>line 122</sub>
 
 <a id="pyreport-persistence-bundle-assetstore-len"></a>
 
@@ -8604,7 +8604,7 @@ __len__(self) -> int
 
 The number of stored assets.
 
-<sub>line 125</sub>
+<sub>line 126</sub>
 
 <a id="pyreport-persistence-bundle-assetstore-ids"></a>
 
@@ -8618,7 +8618,7 @@ The stored ids, sorted.
 
 *Called from:* [`Bundle.unreferenced_assets`](#pyreport-persistence-bundle-bundle-unreferenced-assets), [`build_members`](#pyreport-persistence-bundle-build-members)
 
-<sub>line 129</sub>
+<sub>line 130</sub>
 
 <a id="pyreport-persistence-bundle-assetstore-remove"></a>
 
@@ -8632,7 +8632,7 @@ Forget an asset (no error if it isn't there).
 
 *Called from:* [`nbreport.inputs._forget_annotations`](#nbreport-inputs-forget-annotations), [`nbreport.figures.uninstall_captions`](#nbreport-figures-uninstall-captions), [`nbreport.wordtemplate._set_run_text`](#nbreport-wordtemplate-set-run-text), [`nbreport.wordtemplate._wrap_placeholder`](#nbreport-wordtemplate-wrap-placeholder), [`nbreport.wordtemplate._revision_table`](#nbreport-wordtemplate-revision-table), [`nbreport.wordtemplate._isolate`](#nbreport-wordtemplate-isolate), [`nbreport.wordtemplate._list_fields`](#nbreport-wordtemplate-list-fields), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`nbreport.files.save_annotation`](#nbreport-files-save-annotation), [`nbreport.files.restore_js`](#nbreport-files-restore-js), [`pyreport.export.docx_writer._fences`](#pyreport-export-docx-writer-fences), [`pyreport.export.docx_writer.DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id), [`pyreport.export.docx_writer.DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`pyreport.export.docx_writer.DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`pyreport.export.docx_writer.DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`pyreport.export.docx_writer.DocxWriter._control_to_list`](#pyreport-export-docx-writer-docxwriter-control-to-list), [`pyreport.export.docx_writer.DocxWriter._set_custom_property`](#pyreport-export-docx-writer-docxwriter-set-custom-property), [`pyreport.export.docx_writer.DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`pyreport.export.docx_writer.DocxWriter._insert_body`](#pyreport-export-docx-writer-docxwriter-insert-body), [`pyreport.export.docx_writer.DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.export.docx_writer.export_docx`](#pyreport-export-docx-writer-export-docx), [`pyreport.export.sample_template.block_control`](#pyreport-export-sample-template-block-control), [`pyreport.export.sample_template.build_sample_template`](#pyreport-export-sample-template-build-sample-template)
 
-<sub>line 133</sub>
+<sub>line 134</sub>
 
 <a id="pyreport-persistence-bundle-assetstore-put"></a>
 
@@ -8646,7 +8646,7 @@ Store an Asset as it is (when loading a file).
 
 *Called from:* [`_load`](#pyreport-persistence-bundle-load)
 
-<sub>line 137</sub>
+<sub>line 138</sub>
 
 <a id="pyreport-persistence-bundle-workbook"></a>
 
@@ -8656,9 +8656,9 @@ Store an Asset as it is (when loading a file).
 class Workbook
 ```
 
-An embedded workbook (.pysheet or .xlsx) for sheet figures: id, bytes, name, extension (out of scope).
+An embedded workbook (.xlsx; .pysheet in older documents) for sheet figures: id, bytes, name, extension (out of scope).
 
-<sub>line 143</sub>
+<sub>line 144</sub>
 
 <a id="pyreport-persistence-bundle-outputs"></a>
 
@@ -8670,7 +8670,7 @@ class Outputs
 
 Stored outputs of one code block: a JSON description and binary blobs it refers to by index.
 
-<sub>line 152</sub>
+<sub>line 153</sub>
 
 <a id="pyreport-persistence-bundle-bundle"></a>
 
@@ -8685,7 +8685,7 @@ picture, workbooks and their renders, the last outputs of each code block, the l
 reference library (CSL items), BibTeX files, settings and members kept for newer versions. nbreport builds
 one per export (convert.py); PyReport saves it as a .pyreport file.
 
-<sub>line 159</sub>
+<sub>line 160</sub>
 
 <a id="pyreport-persistence-bundle-bundle-add-workbook"></a>
 
@@ -8699,7 +8699,7 @@ Embed a workbook and return its id; BundleError for other file types.
 
 *Called from:* [`nbreport.convert._Converter._sheet`](#nbreport-convert-converter-sheet)
 
-<sub>line 179</sub>
+<sub>line 180</sub>
 
 <a id="pyreport-persistence-bundle-bundle-unreferenced-assets"></a>
 
@@ -8711,7 +8711,7 @@ unreferenced_assets(self) -> List[str]
 
 Ids of assets nothing in the document (or an annotation layer) uses.
 
-<sub>line 188</sub>
+<sub>line 189</sub>
 
 <a id="pyreport-persistence-bundle-block-dir"></a>
 
@@ -8725,7 +8725,7 @@ Block ids contain ':'; member names may not.
 
 *Called from:* [`build_members`](#pyreport-persistence-bundle-build-members)
 
-<sub>line 196</sub>
+<sub>line 197</sub>
 
 <a id="pyreport-persistence-bundle-block-id-of"></a>
 
@@ -8739,7 +8739,7 @@ A block id from its outputs/ folder name ("+" stands for ":", which isn't allowe
 
 *Called from:* [`_load_outputs`](#pyreport-persistence-bundle-load-outputs)
 
-<sub>line 201</sub>
+<sub>line 202</sub>
 
 <a id="pyreport-persistence-bundle-build-members"></a>
 
@@ -8753,7 +8753,7 @@ Serialise *b* into archive members (fast; no compression).
 
 *Called from:* [`save_bundle`](#pyreport-persistence-bundle-save-bundle)
 
-<sub>line 206</sub>
+<sub>line 207</sub>
 
 <a id="pyreport-persistence-bundle-save-bundle"></a>
 
@@ -8765,7 +8765,7 @@ save_bundle(b: Bundle, path: str, keep_backup: bool=False) -> None
 
 Save a bundle as a .pyreport file (written to a temporary file, verified, then swapped in).
 
-<sub>line 254</sub>
+<sub>line 255</sub>
 
 <a id="pyreport-persistence-bundle-write-members"></a>
 
@@ -8779,7 +8779,7 @@ Compress, write, verify by loading, swap in (safe on a background thread).
 
 *Called from:* [`save_bundle`](#pyreport-persistence-bundle-save-bundle)
 
-<sub>line 259</sub>
+<sub>line 260</sub>
 
 <a id="pyreport-persistence-bundle-expect"></a>
 
@@ -8793,7 +8793,7 @@ BundleError(*message*) unless *cond*.
 
 *Called from:* [`_load`](#pyreport-persistence-bundle-load), [`_load_outputs`](#pyreport-persistence-bundle-load-outputs)
 
-<sub>line 267</sub>
+<sub>line 268</sub>
 
 <a id="pyreport-persistence-bundle-json"></a>
 
@@ -8807,7 +8807,7 @@ A JSON member of the archive.
 
 *Called from:* [`_load`](#pyreport-persistence-bundle-load)
 
-<sub>line 273</sub>
+<sub>line 274</sub>
 
 <a id="pyreport-persistence-bundle-load-bundle"></a>
 
@@ -8821,7 +8821,7 @@ Read a ``.pyreport`` file.  Returns the bundle and warnings (damaged caches, id 
 
 *Called from:* [`write_members`](#pyreport-persistence-bundle-write-members)
 
-<sub>line 278</sub>
+<sub>line 279</sub>
 
 <a id="pyreport-persistence-bundle-load"></a>
 
@@ -8836,7 +8836,7 @@ damaged rebuildable members are dropped with a warning. Returns (bundle, warning
 
 *Called from:* [`load_bundle`](#pyreport-persistence-bundle-load-bundle)
 
-<sub>line 291</sub>
+<sub>line 292</sub>
 
 <a id="pyreport-persistence-bundle-load-outputs"></a>
 
@@ -8850,7 +8850,7 @@ Load one code block's stored outputs (outputs.json and its binary blobs) into th
 
 *Called from:* [`_load`](#pyreport-persistence-bundle-load)
 
-<sub>line 414</sub>
+<sub>line 415</sub>
 
 <a id="pyreport-persistence-bundle-new-bundle"></a>
 
@@ -8864,7 +8864,7 @@ An empty bundle with a new document holding *meta* as its front matter.
 
 *Called from:* [`nbreport.convert._Converter.__init__`](#nbreport-convert-converter-init)
 
-<sub>line 427</sub>
+<sub>line 428</sub>
 
 <a id="mod-pyreport-pictures"></a>
 
@@ -10226,5 +10226,5 @@ Code's Markdown renderer with the nbreport plugin, then says "ready" so the exte
 
 ## Not covered
 
-- `pyreport/sheets.py, pyreport/app/workbooks.py, pyreport/export/excel_charts.py`: Excel and PySheet ranges and charts (`sheet()`, `read_range()`); to be replaced by xlwings.
+- `pyreport/sheets.py, pyreport/app/workbooks.py, pyreport/export/excel_charts.py`: Excel ranges and charts (`sheet()`, `read_range()`); to be replaced by xlwings.
 - `pyreport/gui/*, pyreport/kernel/*, pyreport/app/* (other than workbooks), shared/pyshared/*`: the PyReport desktop application. nbreport uses only `AnnotateDialog` (the picture annotation window, `python -m nbreport annotate`) and `kernel.session.code_hash` (a hash of a cell's code).

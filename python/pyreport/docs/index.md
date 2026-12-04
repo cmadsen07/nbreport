@@ -12,7 +12,7 @@ This guide describes every feature. It is also inside the program: **Help ▸ Us
 4. [Structure](structure.md): headings, labels, numbering, cross-references, equations, citations, contents, properties, problems
 5. [Pictures and sketches](pictures.md): pasting, annotating, blurring, sketches, picture grids
 6. [Data and measurement tables](measurements.md): data files, the import wizard, Touchstone, measurement tables, protocol mode
-7. [Sheet figures](sheets.md): PySheet and Excel workbooks in the report, editing them, reading them from code
+7. [Sheet figures](sheets.md): Excel workbooks in the report, editing them, reading them from code
 8. [Export to Word and PDF](export.md): template profiles, the DOCX, the PDF, the export log
 9. [Keyboard and menus](shortcuts.md): every shortcut and menu entry
 10. [The file format](file-format.md): PyReport Markdown and what is inside a `.pyreport` file

@@ -26,7 +26,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e "./python/shared[dev]"
-          python -m pip install -e "./python/pysheet[dev]"
           python -m pip install -e "./python/pyreport[dev]"
           python -m pip install -e "./python/nbreport[dev]"
       - name: Editor bundle is up to date (rebuilt from source, licences checked)
@@ -54,11 +53,6 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest -q
-      - name: PySheet tests
-        working-directory: python/pysheet
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: python -m pytest -q
 
   build:
     needs: test
@@ -73,14 +67,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e "./python/shared"
-          python -m pip install -e "./python/pysheet[build]"
           python -m pip install -e "./python/pyreport[build]"
       - name: PyReport portable folder and self-test
         working-directory: python/pyreport
         run: python packaging/build_windows.py --out ${{ runner.temp }}/pyreport-build
-      - name: PySheet portable folder and self-test (bundled Python only)
-        working-directory: python/pysheet
-        run: python packaging/build_windows.py --no-venv --skip-tests --no-zip --out ${{ runner.temp }}/pysheet-build
       - name: nbreport kits (full and mail-safe)
         run: |
           python -m pip install -e "./python/nbreport"
@@ -95,13 +85,8 @@ jobs:
           name: PyReport-win64-portable
           path: ${{ runner.temp }}/pyreport-build/*.zip
       - uses: actions/upload-artifact@v4
-        with:
-          name: PySheet-win64-portable
-          path: ${{ runner.temp }}/pysheet-build/dist/PySheet
-      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: selftest-reports
           path: |
             ${{ runner.temp }}/pyreport-build/selftest-report.txt
-            ${{ runner.temp }}/pysheet-build/dist/selftest-report.txt

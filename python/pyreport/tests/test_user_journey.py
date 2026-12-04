@@ -392,7 +392,7 @@ def test_data_file_code_and_sheet_figure(ui):
     top = d.js("document.querySelector('.pr-sheet-frame').scrollTop")
     d.drag(".pr-sheet-frame", 0, -150)
     d.wait(lambda: d.js("document.querySelector('.pr-sheet-frame').scrollTop") > top, what="panning")
-    # Edit workbook opens it outside (PySheet/Excel); here the launch is recorded instead
+    # Edit workbook opens it outside (Excel); here the launch is recorded instead
     launched = []
     d.win.sheets.launcher = lambda path, ext: launched.append(path)
     d.click(".pr-sheet-edit")

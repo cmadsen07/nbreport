@@ -5,7 +5,7 @@
 Measurement data can be stored inside the report and read by code.
 
 - **Insert ▸ Data file…**, or drop the file on the page. Supported: CSV, TXT, TSV, DAT, LOG, Excel (`.xlsx`, `.xlsm`) and Touchstone (`.s1p` … `.s4p`), up to 200 MB.
-- **CSV and text files** open the import wizard (the same as in PySheet): encoding, delimiter, decimal comma, thousands separator, header row, lines to skip, dates and column types, with a live preview of the first rows. *Import* stores the file with these settings.
+- **CSV and text files** open the import wizard: encoding, delimiter, decimal comma, thousands separator, header row, lines to skip, dates and column types, with a live preview of the first rows. *Import* stores the file with these settings.
 - Then PyReport asks what to insert:
   - **Code that reads it**: a code block such as `sweep = data("sweep.csv")`, or for a Touchstone file a starter S-parameter plot
   - **A table of its values** (CSV/TXT): a normal table with the first 60 rows
