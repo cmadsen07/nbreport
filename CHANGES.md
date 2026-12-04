@@ -1,3 +1,17 @@
+# Fixed after 0.4.0
+
+The problems the 0.4.0 test suite found, and the live view's caption words:
+
+- **A reference in a code cell's caption** (`#| caption: Compare with @fig:a`) now reads "Compare with Figure 1" in Word, and in the notebook too. The caption is Markdown like any other text: citations, `*emphasis*` and `` `code` `` work in it, and a reference to a label that doesn't exist is reported.
+- **A caption without a label** (`#| caption:` alone) is no longer dropped: Word shows it under the output, not numbered, as the notebook does. Nothing can refer to it, and the numbers of the other figures are unchanged.
+- **HTML output that is not a DataFrame** (`IPython.display.HTML`, an object's `_repr_html_`) is exported as its text, with bold, italic, code and links, instead of `<IPython.core.display.HTML object>`. An HTML table becomes a Word table; scripts and styles are left out.
+- **An inline picture can have a width**: `![](images/a.png){width=1cm}` inside a sentence is 1 cm wide, and `{width=1cm}` is no longer printed. Widths may be a percentage or cm, mm, in, pt, px, for figures too; a width that isn't one of these is reported.
+- **The live view uses the template's caption words**: with a profile whose numbering says "Fig. {n}", or chapter numbers ("Figure 2.1"), VS Code shows the same numbers as Word. The extension reads them with the reference list (`python -m nbreport references --json` now returns `numbering`); until then, or when the profile can't be found, it shows the default words.
+
+The manual test suite's PIC-07, PIC-15 and CODE-15 are now checks with an expected result instead of probes. The kit's `nbreport-references-0.4.0.vsix` is rebuilt with the extension's change (the setup script reinstalls it over the old one).
+
+Tests: a Python test for each fix (`tests/test_nbreport.py`, `test_new_features.py`, `test_vscode_extension.py`, PyReport's `test_editor_json.py`), the numbering comparison with the Word export run with a profile's words and chapter numbers too, and 12 tests in `node test/numbering.test.js`.
+
 # Changes in 0.4.0
 
 Documentation and a manual test suite.
@@ -21,12 +35,7 @@ Fixed (found by running the test suite):
 - Reference list: journal articles read `vol. 32, no. 7` (was `no. 7, vol. 32`), page ranges use an en dash, and an entry ending with an edition no longer ends with two full stops (`4th ed..`).
 - The message for a template profile that doesn't exist now points to `python -m nbreport template` instead of the PyReport application.
 
-Found and not fixed yet (the test suite shows them):
-
-- A reference inside a code cell's caption (`#| caption: Compare with @fig:a`) is printed literally.
-- An inline picture can't have a width (`![](a.png){width=1cm}`; the attribute is printed as text).
-- HTML output that is not a DataFrame is exported as `<IPython.core.display.HTML object>`.
-- A caption without a label (`#| caption:` alone) is dropped.
+Found by the test suite and fixed since: see *Fixed after 0.4.0* above.
 
 Tests: 28 Python tests and 10 in `node test/numbering.test.js`.
 

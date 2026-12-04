@@ -4,7 +4,7 @@ Every module, class and function of nbreport, the parts of PyReport it uses, and
 
 How the parts work together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-33 modules, 617 classes and functions (617 described).
+33 modules, 628 classes and functions (628 described).
 
 Names starting with `_` are internal to their module. *Called from* is found by name, so a common name (`run`, `update`) may list callers of another function with the same name; callbacks (markdown-it rules, VS Code events, `atexit`) are registered rather than called, and their docstrings say where.
 
@@ -705,7 +705,7 @@ Excel ranges
 | [`Caption.word`](#nbreport-figures-caption-word) | "Figure", "Table", "Equation" ... for the label's prefix (fig:, tbl:, eq:), or "". |
 | [`Caption.__repr__`](#nbreport-figures-caption-repr) | "Figure (fig:gain): Measured gain." as text. |
 | [`Caption._repr_mimebundle_`](#nbreport-figures-caption-repr-mimebundle) | The caption as HTML. With a label it starts with <nbr-cap label=...>, which the VS Code extension replaces with "Figure 2: " (the live number); without the extension the fallback text "Figure (fig:gain): " shows. Also stored under CAPTION_MIME so convert.py can recognise and drop it: the export writes its own caption. |
-| [`inline_html`](#nbreport-figures-inline-html) | A caption's Markdown as HTML for the notebook: code, bold, italic, ==highlight== (the rest as text). |
+| [`inline_html`](#nbreport-figures-inline-html) | A caption's Markdown as HTML for the notebook: code, bold, italic, ==highlight==, and references (@fig:x) as <nbr-ref>, which the VS Code extension shows as "Figure 1" (the rest as text). |
 | [`_show_caption`](#nbreport-figures-show-caption) | Display the Caption for a cell's options, if it has a label or caption. |
 | [`_pre_run_cell`](#nbreport-figures-pre-run-cell) | IPython pre_run_cell hook (registered by install_captions): read the option lines of the cell about to run. Table captions (#\| label: tbl:...) are shown now, above the output, as in Word. |
 | [`_post_run_cell`](#nbreport-figures-post-run-cell) | IPython post_run_cell hook: show the figure caption under the cell's output, unless it was shown above, the cell failed, or #\| captions: false / #\| show: none / #\| export: false. |
@@ -862,11 +862,12 @@ export writes its own caption.
 inline_html(text: str) -> str
 ```
 
-A caption's Markdown as HTML for the notebook: code, bold, italic, ==highlight== (the rest as text).
+A caption's Markdown as HTML for the notebook: code, bold, italic, ==highlight==, and references
+(@fig:x) as <nbr-ref>, which the VS Code extension shows as "Figure 1" (the rest as text).
 
 *Called from:* [`Caption._repr_mimebundle_`](#nbreport-figures-caption-repr-mimebundle)
 
-<sub>line 124</sub>
+<sub>line 127</sub>
 
 <a id="nbreport-figures-show-caption"></a>
 
@@ -880,7 +881,7 @@ Display the Caption for a cell's options, if it has a label or caption.
 
 *Called from:* [`_pre_run_cell`](#nbreport-figures-pre-run-cell), [`_post_run_cell`](#nbreport-figures-post-run-cell)
 
-<sub>line 132</sub>
+<sub>line 140</sub>
 
 <a id="nbreport-figures-pre-run-cell"></a>
 
@@ -893,7 +894,7 @@ _pre_run_cell(info=None) -> None
 IPython pre_run_cell hook (registered by install_captions): read the option lines of the cell about to run.
 Table captions (#| label: tbl:...) are shown now, above the output, as in Word.
 
-<sub>line 142</sub>
+<sub>line 150</sub>
 
 <a id="nbreport-figures-post-run-cell"></a>
 
@@ -906,7 +907,7 @@ _post_run_cell(result=None) -> None
 IPython post_run_cell hook: show the figure caption under the cell's output, unless it was shown above, the
 cell failed, or #| captions: false / #| show: none / #| export: false.
 
-<sub>line 162</sub>
+<sub>line 170</sub>
 
 <a id="nbreport-figures-install-captions"></a>
 
@@ -920,7 +921,7 @@ Show ``#| caption:`` lines in the notebook from now on (done when nbreport is im
 
 *Called from:* [`nbreport.load_ipython_extension`](#nbreport-load-ipython-extension)
 
-<sub>line 177</sub>
+<sub>line 185</sub>
 
 <a id="nbreport-figures-uninstall-captions"></a>
 
@@ -932,7 +933,7 @@ uninstall_captions(ip=None) -> None
 
 Unregister the caption hooks from one IPython shell (or all), e.g. before installing them again.
 
-<sub>line 195</sub>
+<sub>line 203</sub>
 
 <a id="nbreport-figures-griderror"></a>
 
@@ -945,7 +946,7 @@ class GridError(ValueError)
 Bad input to figure_grid() (unknown picture, bad label, too many columns); the message is meant for the
 user.
 
-<sub>line 209</sub>
+<sub>line 217</sub>
 
 <a id="nbreport-figures-png-of-figure"></a>
 
@@ -960,7 +961,7 @@ grid.
 
 *Called from:* [`_image_of`](#nbreport-figures-image-of)
 
-<sub>line 216</sub>
+<sub>line 224</sub>
 
 <a id="nbreport-figures-find-picture"></a>
 
@@ -975,7 +976,7 @@ it exists.
 
 *Called from:* [`_image_of`](#nbreport-figures-image-of)
 
-<sub>line 231</sub>
+<sub>line 239</sub>
 
 <a id="nbreport-figures-image-of"></a>
 
@@ -989,7 +990,7 @@ _image_of(item: Any, dpi: int) -> Dict[str, Any]
 
 *Called from:* [`figure_grid`](#nbreport-figures-figure-grid)
 
-<sub>line 249</sub>
+<sub>line 257</sub>
 
 <a id="nbreport-figures-sub-label"></a>
 
@@ -1003,7 +1004,7 @@ Check and normalise a sub-figure label: "gain" -> "fig:gain"; anything that isn'
 
 *Called from:* [`figure_grid`](#nbreport-figures-figure-grid)
 
-<sub>line 278</sub>
+<sub>line 286</sub>
 
 <a id="nbreport-figures-figuregrid"></a>
 
@@ -1015,7 +1016,7 @@ class FigureGrid
 
 Pictures and plots side by side with (a), (b) … sub-captions; one numbered figure in Word.
 
-<sub>line 293</sub>
+<sub>line 301</sub>
 
 <a id="nbreport-figures-figuregrid-init"></a>
 
@@ -1029,7 +1030,7 @@ The pictures (each {path or data, caption, label}) and the number of columns.
 
 *Called from:* [`pyreport.export.docx_writer.ExportError.__init__`](#pyreport-export-docx-writer-exporterror-init)
 
-<sub>line 296</sub>
+<sub>line 304</sub>
 
 <a id="nbreport-figures-figuregrid-repr"></a>
 
@@ -1041,7 +1042,7 @@ __repr__(self) -> str
 
 "<FigureGrid 3 pictures in 3 columns>".
 
-<sub>line 300</sub>
+<sub>line 308</sub>
 
 <a id="nbreport-figures-figuregrid-src"></a>
 
@@ -1055,7 +1056,7 @@ _src(self, im: Dict[str, Any]) -> Tuple[str, str]
 
 *Called from:* [`FigureGrid._repr_mimebundle_`](#nbreport-figures-figuregrid-repr-mimebundle)
 
-<sub>line 304</sub>
+<sub>line 312</sub>
 
 <a id="nbreport-figures-figuregrid-repr-mimebundle"></a>
 
@@ -1069,7 +1070,7 @@ The grid as HTML (pictures with (a), (b) ... sub-captions; the tooltip says how 
 and as JSON under GRID_MIME, which convert.py turns into a ::: grid directive. Warns if sub-figures
 have labels but the cell has no #| label: fig:....
 
-<sub>line 317</sub>
+<sub>line 325</sub>
 
 <a id="nbreport-figures-figure-grid"></a>
 
@@ -1100,7 +1101,7 @@ The caption and label of the **whole** figure are the cell's option lines::
 figure_grid(("top", "Top side"), ("bottom", "Bottom side"), (fig, "Gain"), cols=3)
 ```
 
-<sub>line 350</sub>
+<sub>line 358</sub>
 
 <a id="nbreport-figures-cell-text"></a>
 
@@ -1115,7 +1116,7 @@ dates without a zero time, None/NaN as empty.
 
 *Called from:* [`table`](#nbreport-figures-table), [`pyreport.model.measure.header_texts`](#pyreport-model-measure-header-texts), [`pyreport.model.measure.table_values`](#pyreport-model-measure-table-values)
 
-<sub>line 405</sub>
+<sub>line 413</sub>
 
 <a id="nbreport-figures-is-number"></a>
 
@@ -1129,7 +1130,7 @@ True for Python and numpy numbers (not bools): such columns are right-aligned.
 
 *Called from:* [`table`](#nbreport-figures-table)
 
-<sub>line 429</sub>
+<sub>line 437</sub>
 
 <a id="nbreport-figures-table"></a>
 
@@ -1141,7 +1142,7 @@ class Table
 
 A table: shown here, a Word table (in the template's table style) in the export.
 
-<sub>line 435</sub>
+<sub>line 443</sub>
 
 <a id="nbreport-figures-table-init"></a>
 
@@ -1155,7 +1156,7 @@ The header, the rows as text, and which columns are numeric.
 
 *Called from:* [`pyreport.export.docx_writer.ExportError.__init__`](#pyreport-export-docx-writer-exporterror-init)
 
-<sub>line 438</sub>
+<sub>line 446</sub>
 
 <a id="nbreport-figures-table-repr"></a>
 
@@ -1167,7 +1168,7 @@ __repr__(self) -> str
 
 The table as aligned plain text.
 
-<sub>line 442</sub>
+<sub>line 450</sub>
 
 <a id="nbreport-figures-table-repr-mimebundle"></a>
 
@@ -1180,7 +1181,7 @@ _repr_mimebundle_(self, include=None, exclude=None)
 The table as HTML for the notebook and as JSON under TABLE_MIME; convert.py makes a Word table from
 the JSON.
 
-<sub>line 449</sub>
+<sub>line 457</sub>
 
 <a id="nbreport-figures-table-to-dataframe"></a>
 
@@ -1192,7 +1193,7 @@ to_dataframe(self)
 
 The table back as a pandas DataFrame (all values are text).
 
-<sub>line 461</sub>
+<sub>line 469</sub>
 
 <a id="nbreport-figures-table"></a>
 
@@ -1224,7 +1225,7 @@ In Word it is a real table in the template's table style, not a picture.
 
 *Called from:* [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs)
 
-<sub>line 468</sub>
+<sub>line 476</sub>
 
 <a id="nbreport-figures-read-range"></a>
 
@@ -1251,7 +1252,7 @@ Works for ``.xlsx``/``.xlsm`` workbooks.  Values are the ones
 saved in the workbook (save it in Excel first; nothing is recalculated).
 To show the range formatted as in Excel, use ``sheet(path, range)``.
 
-<sub>line 530</sub>
+<sub>line 538</sub>
 
 ---
 
@@ -1347,6 +1348,11 @@ saved in the notebook (run it in VS Code first).
 | [`_Converter._cites`](#nbreport-convert-converter-cites) | True if the document contains a citation. |
 | [`convert`](#nbreport-convert-convert) | The notebook as a PyReport bundle (document, pictures, outputs, workbooks, reference list). |
 | [`html_table`](#nbreport-convert-html-table) | A pandas DataFrame's HTML output as a PyReport table item (columns, index, rows). |
+| [`html_paragraphs`](#nbreport-convert-html-paragraphs) | HTML output (not a table) as paragraphs of PyReport inline nodes: block elements (p, div, li, headings ...) and <br> start a new paragraph; b/strong, i/em, code, u, s, mark and links keep their formatting; scripts and styles are left out. |
+| [`html_paragraphs.new_para`](#nbreport-convert-html-paragraphs-new-para) | Start a new paragraph (unless the current one is still empty). |
+| [`html_paragraphs.add`](#nbreport-convert-html-paragraphs-add) | Add text with *marks* to the current paragraph, white space collapsed as a browser shows it. |
+| [`html_paragraphs.visit`](#nbreport-convert-html-paragraphs-visit) | Add an element's text and its children's, with the formatting its tag adds. |
+| [`html_output`](#nbreport-convert-html-output) | Rich HTML output that is not a DataFrame (IPython.display.HTML, a Styler, an object's _repr_html_) as a PyReport output item: its table as a table, else its text as paragraphs (``{"type": "text", "text", "paragraphs"}``; the text alone for anything that only reads text). None if it has no text. |
 
 <a id="nbreport-convert-notebookerror"></a>
 
@@ -1358,7 +1364,7 @@ class NotebookError(ValueError)
 
 The notebook can't be read or converted; the message is meant for the user.
 
-<sub>line 80</sub>
+<sub>line 82</sub>
 
 <a id="nbreport-convert-converted"></a>
 
@@ -1371,7 +1377,7 @@ class Converted
 The result of convert(): the PyReport bundle (document, pictures, outputs, workbooks, reference library),
 the PyReport Markdown it was parsed from (useful for debugging), and the warnings.
 
-<sub>line 86</sub>
+<sub>line 88</sub>
 
 <a id="nbreport-convert-text"></a>
 
@@ -1385,7 +1391,7 @@ A notebook cell's source as one string (nbformat stores it as a list of lines or
 
 *Called from:* [`front_matter`](#nbreport-convert-front-matter), [`_Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`_Converter._outputs`](#nbreport-convert-converter-outputs), [`_Converter._collect_aliases`](#nbreport-convert-converter-collect-aliases), [`_Converter.code_cell`](#nbreport-convert-converter-code-cell), [`_Converter.convert`](#nbreport-convert-converter-convert)
 
-<sub>line 95</sub>
+<sub>line 97</sub>
 
 <a id="nbreport-convert-read-notebook"></a>
 
@@ -1399,7 +1405,7 @@ Read a .ipynb file as JSON; NotebookError if it isn't a Jupyter notebook in form
 
 *Called from:* [`_Converter.convert`](#nbreport-convert-converter-convert), [`nbreport.references.notebook_references`](#nbreport-references-notebook-references), [`nbreport.export.export`](#nbreport-export-export)
 
-<sub>line 100</sub>
+<sub>line 102</sub>
 
 <a id="nbreport-convert-front-matter"></a>
 
@@ -1413,7 +1419,7 @@ The YAML front matter of a notebook (the raw cell at the top), or {}.
 
 *Called from:* [`_Converter.convert`](#nbreport-convert-converter-convert), [`nbreport.references.notebook_references`](#nbreport-references-notebook-references), [`nbreport.export.export`](#nbreport-export-export)
 
-<sub>line 112</sub>
+<sub>line 114</sub>
 
 <a id="nbreport-convert-with-bibliography"></a>
 
@@ -1427,7 +1433,7 @@ A heading before ``::: bibliography`` (unless one is there); the block itself if
 
 *Called from:* [`_Converter.convert`](#nbreport-convert-converter-convert)
 
-<sub>line 135</sub>
+<sub>line 137</sub>
 
 <a id="nbreport-convert-cell-options"></a>
 
@@ -1441,7 +1447,7 @@ cell_options(code: str) -> Tuple[Dict[str, str], str]
 
 *Called from:* [`nbreport.figures._pre_run_cell`](#nbreport-figures-pre-run-cell), [`_Converter._collect_aliases`](#nbreport-convert-converter-collect-aliases), [`_Converter.code_cell`](#nbreport-convert-converter-code-cell)
 
-<sub>line 153</sub>
+<sub>line 155</sub>
 
 <a id="nbreport-convert-cell-id"></a>
 
@@ -1456,7 +1462,7 @@ cell's outputs in the bundle.
 
 *Called from:* [`_Converter.code_cell`](#nbreport-convert-converter-code-cell)
 
-<sub>line 170</sub>
+<sub>line 172</sub>
 
 <a id="nbreport-convert-md-escape-cell"></a>
 
@@ -1470,7 +1476,7 @@ Text for a Markdown table cell: backslashes and "|" escaped, line breaks replace
 
 *Called from:* [`_Converter._measurement`](#nbreport-convert-converter-measurement)
 
-<sub>line 178</sub>
+<sub>line 180</sub>
 
 <a id="nbreport-convert-md-text"></a>
 
@@ -1484,7 +1490,7 @@ Plain text for a Markdown table cell or picture caption: nothing in it is read a
 
 *Called from:* [`_Converter._grid`](#nbreport-convert-converter-grid), [`_Converter._table`](#nbreport-convert-converter-table)
 
-<sub>line 187</sub>
+<sub>line 189</sub>
 
 <a id="nbreport-convert-is-pipe-table"></a>
 
@@ -1498,7 +1504,7 @@ True if a paragraph is a Markdown pipe table (a header row and a ---|--- rule).
 
 *Called from:* [`_Converter._table_captions`](#nbreport-convert-converter-table-captions)
 
-<sub>line 192</sub>
+<sub>line 194</sub>
 
 <a id="nbreport-convert-converter"></a>
 
@@ -1513,7 +1519,7 @@ directives, sub-figure aliases are resolved), code cells become a code block plu
 directive (table, grid, measurement, sheet) for nbreport's own outputs. The parts are joined into PyReport
 Markdown and parsed into the bundle's document.
 
-<sub>line 198</sub>
+<sub>line 200</sub>
 
 <a id="nbreport-convert-converter-init"></a>
 
@@ -1528,7 +1534,7 @@ front of the reference list (from the template profile; None: no heading).
 
 *Called from:* [`pyreport.export.docx_writer.ExportError.__init__`](#pyreport-export-docx-writer-exporterror-init)
 
-<sub>line 204</sub>
+<sub>line 206</sub>
 
 <a id="nbreport-convert-converter-picture"></a>
 
@@ -1542,7 +1548,7 @@ _picture(self, src: str, cell: Dict[str, Any]) -> Optional[str]
 
 *Called from:* [`_Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`_Converter._grid`](#nbreport-convert-converter-grid)
 
-<sub>line 222</sub>
+<sub>line 224</sub>
 
 <a id="nbreport-convert-converter-apply-aliases"></a>
 
@@ -1557,7 +1563,7 @@ is what PyReport numbers.
 
 *Called from:* [`_Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell)
 
-<sub>line 253</sub>
+<sub>line 255</sub>
 
 <a id="nbreport-convert-converter-apply-aliases-sub"></a>
 
@@ -1569,9 +1575,9 @@ sub(m)
 
 Replace one @label match if it is an alias; keep trailing punctuation.
 
-*Called from:* [`nbreport.inputs._safe_name`](#nbreport-inputs-safe-name), [`nbreport.figures.inline_html`](#nbreport-figures-inline-html), [`_Converter._apply_aliases`](#nbreport-convert-converter-apply-aliases), [`_Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`nbreport.wordtemplate._property_key`](#nbreport-wordtemplate-property-key), [`nbreport.files.new_report`](#nbreport-files-new-report), [`pyreport.model.markdown_in._unescape`](#pyreport-model-markdown-in-unescape), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.markdown_out._dest`](#pyreport-model-markdown-out-dest), [`pyreport.model.structure.reference_text`](#pyreport-model-structure-reference-text), [`pyreport.model.bibtex.latex_to_text`](#pyreport-model-bibtex-latex-to-text), [`pyreport.export.profile.list_field`](#pyreport-export-profile-list-field), [`pyreport.export.profile._norm`](#pyreport-export-profile-norm), [`pyreport.export.docx_writer.DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id)
+*Called from:* [`nbreport.inputs._safe_name`](#nbreport-inputs-safe-name), [`nbreport.figures.inline_html`](#nbreport-figures-inline-html), [`_Converter._apply_aliases`](#nbreport-convert-converter-apply-aliases), [`_Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`html_paragraphs`](#nbreport-convert-html-paragraphs), [`html_paragraphs.add`](#nbreport-convert-html-paragraphs-add), [`nbreport.wordtemplate._property_key`](#nbreport-wordtemplate-property-key), [`nbreport.files.new_report`](#nbreport-files-new-report), [`pyreport.model.markdown_in._unescape`](#pyreport-model-markdown-in-unescape), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.markdown_out._dest`](#pyreport-model-markdown-out-dest), [`pyreport.model.structure.reference_text`](#pyreport-model-structure-reference-text), [`pyreport.model.bibtex.latex_to_text`](#pyreport-model-bibtex-latex-to-text), [`pyreport.export.profile.list_field`](#pyreport-export-profile-list-field), [`pyreport.export.profile._norm`](#pyreport-export-profile-norm), [`pyreport.export.docx_writer.DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id)
 
-<sub>line 260</sub>
+<sub>line 262</sub>
 
 <a id="nbreport-convert-converter-table-captions"></a>
 
@@ -1585,7 +1591,7 @@ _table_captions(paras: List[str]) -> List[str]
 
 *Called from:* [`_Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell)
 
-<sub>line 271</sub>
+<sub>line 273</sub>
 
 <a id="nbreport-convert-converter-markdown-cell"></a>
 
@@ -1602,7 +1608,7 @@ code and code spans are left alone.
 
 *Called from:* [`_Converter.convert`](#nbreport-convert-converter-convert)
 
-<sub>line 294</sub>
+<sub>line 296</sub>
 
 <a id="nbreport-convert-converter-outputs"></a>
 
@@ -1616,7 +1622,7 @@ _outputs(self, cell: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], List[bytes],
 
 *Called from:* [`_Converter.code_cell`](#nbreport-convert-converter-code-cell)
 
-<sub>line 338</sub>
+<sub>line 340</sub>
 
 <a id="nbreport-convert-converter-measurement"></a>
 
@@ -1631,7 +1637,7 @@ values and the caption).
 
 *Called from:* [`_Converter.code_cell`](#nbreport-convert-converter-code-cell)
 
-<sub>line 391</sub>
+<sub>line 399</sub>
 
 <a id="nbreport-convert-converter-sheet"></a>
 
@@ -1646,7 +1652,7 @@ out of scope).
 
 *Called from:* [`_Converter.code_cell`](#nbreport-convert-converter-code-cell)
 
-<sub>line 412</sub>
+<sub>line 420</sub>
 
 <a id="nbreport-convert-converter-grid"></a>
 
@@ -1661,7 +1667,7 @@ sub-captions, the number of columns, the cell's label and caption.
 
 *Called from:* [`_Converter.code_cell`](#nbreport-convert-converter-code-cell)
 
-<sub>line 440</sub>
+<sub>line 448</sub>
 
 <a id="nbreport-convert-converter-table"></a>
 
@@ -1675,7 +1681,7 @@ Write a table() output as a ::: table directive (a pipe table and the caption).
 
 *Called from:* [`_Converter.code_cell`](#nbreport-convert-converter-code-cell)
 
-<sub>line 470</sub>
+<sub>line 478</sub>
 
 <a id="nbreport-convert-converter-collect-aliases"></a>
 
@@ -1689,7 +1695,7 @@ Sub-figure labels of picture grids: ``fig:front`` -> ``fig:board.a``.
 
 *Called from:* [`_Converter.convert`](#nbreport-convert-converter-convert)
 
-<sub>line 486</sub>
+<sub>line 494</sub>
 
 <a id="nbreport-convert-converter-excel-charts"></a>
 
@@ -1704,7 +1710,7 @@ scope).
 
 *Called from:* [`_Converter._sheet`](#nbreport-convert-converter-sheet)
 
-<sub>line 510</sub>
+<sub>line 518</sub>
 
 <a id="nbreport-convert-converter-code-cell"></a>
 
@@ -1721,7 +1727,7 @@ go into the bundle under that id; cells without outputs are left out unless #| s
 
 *Called from:* [`_Converter.convert`](#nbreport-convert-converter-convert)
 
-<sub>line 528</sub>
+<sub>line 536</sub>
 
 <a id="nbreport-convert-converter-convert"></a>
 
@@ -1737,7 +1743,7 @@ with its heading. Returns Converted.
 
 *Called from:* [`convert`](#nbreport-convert-convert), [`nbreport.export.export`](#nbreport-export-export), [`pyreport.export.docx_writer.omml`](#pyreport-export-docx-writer-omml), [`pyreport.export.word_pdf.main`](#pyreport-export-word-pdf-main)
 
-<sub>line 587</sub>
+<sub>line 595</sub>
 
 <a id="nbreport-convert-converter-parse"></a>
 
@@ -1752,7 +1758,7 @@ Parse front matter + body as PyReport Markdown into the bundle's document
 
 *Called from:* [`_Converter.convert`](#nbreport-convert-converter-convert)
 
-<sub>line 624</sub>
+<sub>line 632</sub>
 
 <a id="nbreport-convert-converter-cites"></a>
 
@@ -1766,7 +1772,7 @@ True if the document contains a citation.
 
 *Called from:* [`_Converter.convert`](#nbreport-convert-converter-convert)
 
-<sub>line 639</sub>
+<sub>line 647</sub>
 
 <a id="nbreport-convert-convert"></a>
 
@@ -1783,7 +1789,7 @@ notebook has no heading there (None: no heading).
 
 *Called from:* [`nbreport.export.export`](#nbreport-export-export), [`pyreport.export.docx_writer.omml`](#pyreport-export-docx-writer-omml), [`pyreport.export.word_pdf.main`](#pyreport-export-word-pdf-main)
 
-<sub>line 646</sub>
+<sub>line 654</sub>
 
 <a id="nbreport-convert-html-table"></a>
 
@@ -1795,9 +1801,83 @@ html_table(html: str) -> Optional[Dict[str, Any]]
 
 A pandas DataFrame's HTML output as a PyReport table item (columns, index, rows).
 
+*Called from:* [`_Converter._outputs`](#nbreport-convert-converter-outputs), [`html_output`](#nbreport-convert-html-output)
+
+<sub>line 665</sub>
+
+<a id="nbreport-convert-html-paragraphs"></a>
+
+#### `html_paragraphs`
+
+```python
+html_paragraphs(html: str) -> List[List[Dict[str, Any]]]
+```
+
+HTML output (not a table) as paragraphs of PyReport inline nodes: block elements (p, div, li, headings
+...) and <br> start a new paragraph; b/strong, i/em, code, u, s, mark and links keep their
+formatting; scripts and styles are left out.
+
+*Called from:* [`html_output`](#nbreport-convert-html-output)
+
+<sub>line 709</sub>
+
+<a id="nbreport-convert-html-paragraphs-new-para"></a>
+
+#### `html_paragraphs.new_para`
+
+```python
+new_para()
+```
+
+Start a new paragraph (unless the current one is still empty).
+
+*Called from:* [`html_paragraphs`](#nbreport-convert-html-paragraphs), [`html_paragraphs.visit`](#nbreport-convert-html-paragraphs-visit)
+
+<sub>line 724</sub>
+
+<a id="nbreport-convert-html-paragraphs-add"></a>
+
+#### `html_paragraphs.add`
+
+```python
+add(text, marks)
+```
+
+Add text with *marks* to the current paragraph, white space collapsed as a browser shows it.
+
+*Called from:* [`nbreport.figures.read_range`](#nbreport-figures-read-range), [`_Converter._picture`](#nbreport-convert-converter-picture), [`_Converter._grid`](#nbreport-convert-converter-grid), [`html_paragraphs`](#nbreport-convert-html-paragraphs), [`html_paragraphs.visit`](#nbreport-convert-html-paragraphs-visit), [`nbreport.wordtemplate._parts`](#nbreport-wordtemplate-parts), [`nbreport.testsuite.results_sheet`](#nbreport-testsuite-results-sheet), [`pyreport.model.schema._inlines`](#pyreport-model-schema-inlines), [`pyreport.model.markdown_in.assign_ids`](#pyreport-model-markdown-in-assign-ids), [`pyreport.model.markdown_out._Inline.text`](#pyreport-model-markdown-out-inline-text), [`pyreport.export.profile.inspect_template`](#pyreport-export-profile-inspect-template), [`pyreport.export.docx_writer.DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id), [`pyreport.export.docx_writer.DocxWriter.heading_style`](#pyreport-export-docx-writer-docxwriter-heading-style), [`pyreport.export.docx_writer.DocxWriter._style_numpr`](#pyreport-export-docx-writer-docxwriter-style-numpr), [`pyreport.export.docx_writer.DocxWriter.bookmark_name`](#pyreport-export-docx-writer-docxwriter-bookmark-name), [`pyreport.export.docx_writer.DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`pyreport.export.docx_writer.DocxWriter._all_parts`](#pyreport-export-docx-writer-docxwriter-all-parts), [`pyreport.persistence.bundle._load`](#pyreport-persistence-bundle-load)
+
+<sub>line 729</sub>
+
+<a id="nbreport-convert-html-paragraphs-visit"></a>
+
+#### `html_paragraphs.visit`
+
+```python
+visit(e, marks)
+```
+
+Add an element's text and its children's, with the formatting its tag adds.
+
+*Called from:* [`html_paragraphs`](#nbreport-convert-html-paragraphs)
+
+<sub>line 743</sub>
+
+<a id="nbreport-convert-html-output"></a>
+
+#### `html_output`
+
+```python
+html_output(html: str) -> Optional[Dict[str, Any]]
+```
+
+Rich HTML output that is not a DataFrame (IPython.display.HTML, a Styler, an object's _repr_html_) as a
+PyReport output item: its table as a table, else its text as paragraphs (``{"type": "text", "text",
+"paragraphs"}``; the text alone for anything that only reads text). None if it has no text.
+
 *Called from:* [`_Converter._outputs`](#nbreport-convert-converter-outputs)
 
-<sub>line 657</sub>
+<sub>line 778</sub>
 
 <a id="mod-nbreport-references"></a>
 
@@ -1973,7 +2053,8 @@ Exporting a report notebook to DOCX (through a PyReport template profile) and PD
 | Name | What it does |
 |---|---|
 | [`ExportFailed`](#nbreport-export-exportfailed) | The export could not be done: no such template profile, several profiles and none chosen, the template unreadable, or Word failed to make the PDF. (Errors *in* the document, such as a reference to a missing label, don't raise this: they are in the returned log and the document is still written.) |
-| [`find_profile`](#nbreport-export-find-profile) | A template profile: a profile .json path, a profile name from PyReport's profiles, or the sample template. |
+| [`find_profile`](#nbreport-export-find-profile) | A template profile: a profile .json path, a profile name from PyReport's profiles, or the sample template (with *sample* False: None instead of writing the sample template). |
+| [`numbering_of`](#nbreport-export-numbering-of) | The caption words and chapter numbering the export will use for a notebook with front matter *meta* (its template profile's ``numbering``), for the VS Code extension: ``{"formats": {"fig": "Fig. {n}", ...}, "chapters": False}``. The default words when the profile can't be found (the export says why). |
 | [`export`](#nbreport-export-export) | Write ``<out_base>.docx`` and/or ``.pdf``; returns (written files, log lines). |
 
 <a id="nbreport-export-exportfailed"></a>
@@ -1995,14 +2076,31 @@ label, don't raise this: they are in the returned log and the document is still 
 #### `find_profile`
 
 ```python
-find_profile(name: Optional[str], front_matter_template: Optional[str]=None)
+find_profile(name: Optional[str], front_matter_template: Optional[str]=None, sample: bool=True)
 ```
 
-A template profile: a profile .json path, a profile name from PyReport's profiles, or the sample template.
+A template profile: a profile .json path, a profile name from PyReport's profiles, or the sample template
+(with *sample* False: None instead of writing the sample template).
 
-*Called from:* [`export`](#nbreport-export-export)
+*Called from:* [`numbering_of`](#nbreport-export-numbering-of), [`export`](#nbreport-export-export)
 
 <sub>line 21</sub>
+
+<a id="nbreport-export-numbering-of"></a>
+
+#### `numbering_of`
+
+```python
+numbering_of(meta: Dict[str, Any]) -> Dict[str, Any]
+```
+
+The caption words and chapter numbering the export will use for a notebook with front matter *meta*
+(its template profile's ``numbering``), for the VS Code extension: ``{"formats": {"fig": "Fig. {n}", ...},
+"chapters": False}``. The default words when the profile can't be found (the export says why).
+
+*Called from:* [`nbreport.references.notebook_references`](#nbreport-references-notebook-references)
+
+<sub>line 58</sub>
 
 <a id="nbreport-export-export"></a>
 
@@ -2016,7 +2114,7 @@ Write ``<out_base>.docx`` and/or ``.pdf``; returns (written files, log lines).
 
 *Called from:* [`nbreport.export_report`](#nbreport-export-report), [`nbreport.wordtemplate.write_check`](#nbreport-wordtemplate-write-check), [`nbreport.testsuite.export_all`](#nbreport-testsuite-export-all), [`nbreport.__main__.main`](#nbreport-main-main)
 
-<sub>line 54</sub>
+<sub>line 79</sub>
 
 ---
 
@@ -3748,7 +3846,7 @@ text(value: str, marks: Optional[List[Node]]=None) -> Node
 
 A text node, with marks (bold, italic, code, link, highlight ...) if given.
 
-*Called from:* [`nbreport.tour._draw_pictures`](#nbreport-tour-draw-pictures), [`nbreport.testsuite._png`](#nbreport-testsuite-png), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.code`](#pyreport-model-markdown-in-converter-code), [`pyreport.model.markdown_in._Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.measure.new_table`](#pyreport-model-measure-new-table), [`pyreport.export.docx_writer.DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.persistence.bundle._load`](#pyreport-persistence-bundle-load)
+*Called from:* [`nbreport.convert.html_paragraphs`](#nbreport-convert-html-paragraphs), [`nbreport.convert.html_paragraphs.add`](#nbreport-convert-html-paragraphs-add), [`nbreport.tour._draw_pictures`](#nbreport-tour-draw-pictures), [`nbreport.testsuite._png`](#nbreport-testsuite-png), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.code`](#pyreport-model-markdown-in-converter-code), [`pyreport.model.markdown_in._Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_in.caption_inlines`](#pyreport-model-markdown-in-caption-inlines), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.measure.new_table`](#pyreport-model-measure-new-table), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.persistence.bundle._load`](#pyreport-persistence-bundle-load)
 
 <sub>line 126</sub>
 
@@ -3801,7 +3899,7 @@ attrs_of(n: Node) -> Dict[str, Any]
 
 A node's attributes with the schema defaults filled in.
 
-*Called from:* [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.markdown_out._Blocks.table`](#pyreport-model-markdown-out-blocks-table), [`pyreport.model.markdown_out._Blocks.list`](#pyreport-model-markdown-out-blocks-list), [`pyreport.model.document.ReportDocument.code_blocks`](#pyreport-model-document-reportdocument-code-blocks), [`pyreport.model.document.ReportDocument.executable_items`](#pyreport-model-document-reportdocument-executable-items), [`pyreport.model.document.ReportDocument.cross_refs`](#pyreport-model-document-reportdocument-cross-refs), [`pyreport.model.document.ReportDocument.broken_refs`](#pyreport-model-document-reportdocument-broken-refs), [`pyreport.model.document.ReportDocument.broken_refs.ok`](#pyreport-model-document-reportdocument-broken-refs-ok), [`pyreport.model.document.ReportDocument.citation_keys`](#pyreport-model-document-reportdocument-citation-keys), [`pyreport.model.structure.is_appendices_marker`](#pyreport-model-structure-is-appendices-marker), [`pyreport.model.structure.plain`](#pyreport-model-structure-plain), [`pyreport.model.structure._caption_text`](#pyreport-model-structure-caption-text), [`pyreport.model.structure.kind_of`](#pyreport-model-structure-kind-of), [`pyreport.model.structure.structure`](#pyreport-model-structure-structure), [`pyreport.model.measure.roles_of`](#pyreport-model-measure-roles-of), [`pyreport.model.measure._cell_text`](#pyreport-model-measure-cell-text), [`pyreport.export.docx_writer.DocxWriter.__init__`](#pyreport-export-docx-writer-docxwriter-init), [`pyreport.export.docx_writer.DocxWriter.__init__.field_value`](#pyreport-export-docx-writer-docxwriter-init-field-value), [`pyreport.export.docx_writer.DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`pyreport.export.docx_writer.DocxWriter.field_text`](#pyreport-export-docx-writer-docxwriter-field-text), [`pyreport.export.docx_writer.DocxWriter.citation_text`](#pyreport-export-docx-writer-docxwriter-citation-text), [`pyreport.export.docx_writer.DocxWriter.cross_ref`](#pyreport-export-docx-writer-docxwriter-cross-ref), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`pyreport.export.docx_writer.DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`pyreport.export.docx_writer.DocxWriter.sheet_figure`](#pyreport-export-docx-writer-docxwriter-sheet-figure), [`pyreport.export.docx_writer.DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`pyreport.export.docx_writer.DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`pyreport.export.docx_writer.DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block)
+*Called from:* [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.markdown_out._Blocks.table`](#pyreport-model-markdown-out-blocks-table), [`pyreport.model.markdown_out._Blocks.list`](#pyreport-model-markdown-out-blocks-list), [`pyreport.model.document.ReportDocument.code_blocks`](#pyreport-model-document-reportdocument-code-blocks), [`pyreport.model.document.ReportDocument.executable_items`](#pyreport-model-document-reportdocument-executable-items), [`pyreport.model.document.ReportDocument.cross_refs`](#pyreport-model-document-reportdocument-cross-refs), [`pyreport.model.document.ReportDocument.broken_refs`](#pyreport-model-document-reportdocument-broken-refs), [`pyreport.model.document.ReportDocument.broken_refs.ok`](#pyreport-model-document-reportdocument-broken-refs-ok), [`pyreport.model.document.ReportDocument.citation_keys`](#pyreport-model-document-reportdocument-citation-keys), [`pyreport.model.structure.is_appendices_marker`](#pyreport-model-structure-is-appendices-marker), [`pyreport.model.structure.plain`](#pyreport-model-structure-plain), [`pyreport.model.structure._caption_text`](#pyreport-model-structure-caption-text), [`pyreport.model.structure.kind_of`](#pyreport-model-structure-kind-of), [`pyreport.model.structure._walk_top`](#pyreport-model-structure-walk-top), [`pyreport.model.structure.structure`](#pyreport-model-structure-structure), [`pyreport.model.measure.roles_of`](#pyreport-model-measure-roles-of), [`pyreport.model.measure._cell_text`](#pyreport-model-measure-cell-text), [`pyreport.export.docx_writer.DocxWriter.__init__`](#pyreport-export-docx-writer-docxwriter-init), [`pyreport.export.docx_writer.DocxWriter.__init__.field_value`](#pyreport-export-docx-writer-docxwriter-init-field-value), [`pyreport.export.docx_writer.DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`pyreport.export.docx_writer.DocxWriter.field_text`](#pyreport-export-docx-writer-docxwriter-field-text), [`pyreport.export.docx_writer.DocxWriter.citation_text`](#pyreport-export-docx-writer-docxwriter-citation-text), [`pyreport.export.docx_writer.DocxWriter.cross_ref`](#pyreport-export-docx-writer-docxwriter-cross-ref), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`pyreport.export.docx_writer.DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`pyreport.export.docx_writer.DocxWriter.sheet_figure`](#pyreport-export-docx-writer-docxwriter-sheet-figure), [`pyreport.export.docx_writer.DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`pyreport.export.docx_writer.DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`pyreport.export.docx_writer.DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block)
 
 <sub>line 167</sub>
 
@@ -3932,7 +4030,7 @@ Fill defaults so equal documents compare equal.
 
 *Called from:* [`normalize_inlines`](#pyreport-model-schema-normalize-inlines), [`_norm_block`](#pyreport-model-schema-norm-block)
 
-<sub>line 448</sub>
+<sub>line 449</sub>
 
 <a id="pyreport-model-schema-mark-key"></a>
 
@@ -3944,7 +4042,7 @@ _mark_key(m: Node)
 
 Sort key that puts marks in their canonical order (by _MARK_RANK, then attributes).
 
-<sub>line 459</sub>
+<sub>line 460</sub>
 
 <a id="pyreport-model-schema-norm-marks"></a>
 
@@ -3958,7 +4056,7 @@ Marks in canonical order; links keep only href and title, other marks lose their
 
 *Called from:* [`normalize_inlines`](#pyreport-model-schema-normalize-inlines)
 
-<sub>line 464</sub>
+<sub>line 465</sub>
 
 <a id="pyreport-model-schema-same-marks"></a>
 
@@ -3972,7 +4070,7 @@ True if two inline nodes have the same marks (they can be merged).
 
 *Called from:* [`_merge`](#pyreport-model-schema-merge)
 
-<sub>line 477</sub>
+<sub>line 478</sub>
 
 <a id="pyreport-model-schema-has"></a>
 
@@ -3986,7 +4084,7 @@ True if an inline node carries a mark of type *kind*.
 
 *Called from:* [`normalize_inlines`](#pyreport-model-schema-normalize-inlines)
 
-<sub>line 482</sub>
+<sub>line 483</sub>
 
 <a id="pyreport-model-schema-without"></a>
 
@@ -4000,7 +4098,7 @@ A copy of an inline node without marks of type *kind*.
 
 *Called from:* [`normalize_inlines`](#pyreport-model-schema-normalize-inlines)
 
-<sub>line 487</sub>
+<sub>line 488</sub>
 
 <a id="pyreport-model-schema-split-ws"></a>
 
@@ -4014,7 +4112,7 @@ Split edge whitespace of a text node into its own node (same marks).
 
 *Called from:* [`normalize_inlines`](#pyreport-model-schema-normalize-inlines)
 
-<sub>line 501</sub>
+<sub>line 502</sub>
 
 <a id="pyreport-model-schema-merge"></a>
 
@@ -4028,7 +4126,7 @@ Merge neighbouring text nodes with the same marks and drop empty ones.
 
 *Called from:* [`normalize_inlines`](#pyreport-model-schema-normalize-inlines)
 
-<sub>line 516</sub>
+<sub>line 517</sub>
 
 <a id="pyreport-model-schema-normalize-inlines"></a>
 
@@ -4042,9 +4140,9 @@ Inline content in the form Markdown represents it: marks in canonical order, lin
 spaces, whitespace moved out of emphasis, citations and refs cleaned, leading/trailing/double hard breaks
 dropped, neighbouring text merged.
 
-*Called from:* [`_norm_block`](#pyreport-model-schema-norm-block), [`pyreport.model.markdown_in._Converter._images_then_caption`](#pyreport-model-markdown-in-converter-images-then-caption)
+*Called from:* [`nbreport.convert.html_paragraphs`](#nbreport-convert-html-paragraphs), [`_norm_block`](#pyreport-model-schema-norm-block), [`pyreport.model.markdown_in._Converter._images_then_caption`](#pyreport-model-markdown-in-converter-images-then-caption)
 
-<sub>line 530</sub>
+<sub>line 531</sub>
 
 <a id="pyreport-model-schema-link-attrs"></a>
 
@@ -4058,7 +4156,7 @@ The attributes of an inline node's link mark, or None.
 
 *Called from:* [`normalize_inlines`](#pyreport-model-schema-normalize-inlines)
 
-<sub>line 644</sub>
+<sub>line 645</sub>
 
 <a id="pyreport-model-schema-s-text"></a>
 
@@ -4072,7 +4170,7 @@ A plain text node (no marks).
 
 *Called from:* [`_norm_block`](#pyreport-model-schema-norm-block)
 
-<sub>line 652</sub>
+<sub>line 653</sub>
 
 <a id="pyreport-model-schema-pair-ok"></a>
 
@@ -4087,7 +4185,7 @@ list or heading can interrupt a paragraph). Used to decide where normalize keeps
 
 *Called from:* [`_can_be_tight`](#pyreport-model-schema-can-be-tight)
 
-<sub>line 663</sub>
+<sub>line 664</sub>
 
 <a id="pyreport-model-schema-can-be-tight"></a>
 
@@ -4101,7 +4199,7 @@ A tight list is written without blank lines; that only works if no blocks merge.
 
 *Called from:* [`_norm_block`](#pyreport-model-schema-norm-block), [`pyreport.model.markdown_out._Blocks.list`](#pyreport-model-markdown-out-blocks-list)
 
-<sub>line 683</sub>
+<sub>line 684</sub>
 
 <a id="pyreport-model-schema-must-be-tight"></a>
 
@@ -4116,7 +4214,7 @@ or no paragraph directly in any item (tight/loose only changes paragraphs).
 
 *Called from:* [`_norm_block`](#pyreport-model-schema-norm-block)
 
-<sub>line 695</sub>
+<sub>line 696</sub>
 
 <a id="pyreport-model-schema-normalize"></a>
 
@@ -4130,7 +4228,7 @@ The document Markdown can represent (see module docstring). Does not modify *d*.
 
 *Called from:* [`pyreport.model.markdown_in.parse`](#pyreport-model-markdown-in-parse), [`pyreport.model.markdown_out.to_markdown`](#pyreport-model-markdown-out-to-markdown), [`pyreport.model.markdown_out._same`](#pyreport-model-markdown-out-same), [`pyreport.model.document.ReportDocument.set_content`](#pyreport-model-document-reportdocument-set-content)
 
-<sub>line 704</sub>
+<sub>line 705</sub>
 
 <a id="pyreport-model-schema-norm-blocks"></a>
 
@@ -4144,7 +4242,7 @@ Normalise a list of blocks, dropping those that normalise to nothing (empty para
 
 *Called from:* [`normalize`](#pyreport-model-schema-normalize), [`_norm_block`](#pyreport-model-schema-norm-block)
 
-<sub>line 711</sub>
+<sub>line 712</sub>
 
 <a id="pyreport-model-schema-norm-block"></a>
 
@@ -4160,7 +4258,7 @@ trailing spaces; containers recursively.
 
 *Called from:* [`_norm_blocks`](#pyreport-model-schema-norm-blocks)
 
-<sub>line 722</sub>
+<sub>line 723</sub>
 
 <a id="mod-pyreport-model-attrs"></a>
 
@@ -4250,7 +4348,7 @@ parse_attrs(text: str) -> Optional[Attrs]
 
 Parse the inside of ``{...}`` (without the braces); None if it is not valid attribute syntax.
 
-*Called from:* [`nbreport.convert._Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`split_trailing_attrs`](#pyreport-model-attrs-split-trailing-attrs), [`pyreport.model.markdown_in.rule_span`](#pyreport-model-markdown-in-rule-span), [`pyreport.model.markdown_in.rule_math_block`](#pyreport-model-markdown-in-rule-math-block), [`pyreport.model.markdown_in._Converter.code`](#pyreport-model-markdown-in-converter-code), [`pyreport.model.markdown_in._Converter.directive`](#pyreport-model-markdown-in-converter-directive), [`pyreport.model.markdown_in._Converter._images_then_caption`](#pyreport-model-markdown-in-converter-images-then-caption), [`pyreport.model.markdown_in._span_attrs_at`](#pyreport-model-markdown-in-span-attrs-at)
+*Called from:* [`nbreport.convert._Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`split_trailing_attrs`](#pyreport-model-attrs-split-trailing-attrs), [`pyreport.model.markdown_in.rule_span`](#pyreport-model-markdown-in-rule-span), [`pyreport.model.markdown_in.rule_math_block`](#pyreport-model-markdown-in-rule-math-block), [`pyreport.model.markdown_in._Converter.code`](#pyreport-model-markdown-in-converter-code), [`pyreport.model.markdown_in._Converter.directive`](#pyreport-model-markdown-in-converter-directive), [`pyreport.model.markdown_in._Converter._images_then_caption`](#pyreport-model-markdown-in-converter-images-then-caption), [`pyreport.model.markdown_in._image_widths`](#pyreport-model-markdown-in-image-widths), [`pyreport.model.markdown_in._span_attrs_at`](#pyreport-model-markdown-in-span-attrs-at)
 
 <sub>line 44</sub>
 
@@ -4292,7 +4390,7 @@ format_attrs(id: Optional[str]=None, classes: Optional[List[str]]=None, values: 
 
 ``{#id .cls key=value}``; empty string when there is nothing to write.
 
-*Called from:* [`nbreport.convert._Converter._table_captions`](#nbreport-convert-converter-table-captions), [`nbreport.convert._Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`nbreport.convert._Converter._measurement`](#nbreport-convert-converter-measurement), [`nbreport.convert._Converter._sheet`](#nbreport-convert-converter-sheet), [`nbreport.convert._Converter._grid`](#nbreport-convert-converter-grid), [`nbreport.convert._Converter._table`](#nbreport-convert-converter-table), [`nbreport.convert._Converter.code_cell`](#nbreport-convert-converter-code-cell), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block)
+*Called from:* [`nbreport.convert._Converter._table_captions`](#nbreport-convert-converter-table-captions), [`nbreport.convert._Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`nbreport.convert._Converter._measurement`](#nbreport-convert-converter-measurement), [`nbreport.convert._Converter._sheet`](#nbreport-convert-converter-sheet), [`nbreport.convert._Converter._grid`](#nbreport-convert-converter-grid), [`nbreport.convert._Converter._table`](#nbreport-convert-converter-table), [`nbreport.convert._Converter.code_cell`](#nbreport-convert-converter-code-cell), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block)
 
 <sub>line 116</sub>
 
@@ -4376,6 +4474,8 @@ plus the PyReport extensions (SPEC §5.1):
 | [`_Converter.inlines.pop`](#pyreport-model-markdown-in-converter-inlines-pop) | Close the innermost open mark of type *kind*. |
 | [`assign_ids`](#pyreport-model-markdown-in-assign-ids) | Give every data block an id and make ids unique. Returns warnings. |
 | [`parse`](#pyreport-model-markdown-in-parse) | Parse PyReport Markdown.  With *ids*, data blocks without an id get a hidden one. |
+| [`_image_widths`](#pyreport-model-markdown-in-image-widths) | ``![](a.png){width=1cm}``: the {width=...} right after a picture becomes the picture's width instead of text (only width; anything else stays text). |
+| [`caption_inlines`](#pyreport-model-markdown-in-caption-inlines) | A caption written as one line of text (a code block's caption=, a notebook's #\| caption:) as inline nodes: emphasis, code, math, references (@fig:x) and citations work as in a paragraph. Text that is not a single paragraph (a list marker, a heading mark) stays plain text. |
 | [`_alt_text`](#pyreport-model-markdown-in-alt-text) | Plain text of an image description (what a renderer puts in alt=). |
 | [`_alt_text.walk`](#pyreport-model-markdown-in-alt-text-walk) | Collect the plain text of an image's alt tokens (math as $...$). |
 | [`_span_attrs_at`](#pyreport-model-markdown-in-span-attrs-at) | Span attributes ``{.bold ...}`` starting at *pos*, or None. |
@@ -4710,7 +4810,7 @@ list(self, tokens: List[Token], i: int) -> Tuple[Node, int]
 A bullet or numbered list (task lists for - [ ] / - [x] items), with its start number and whether it
 is tight.
 
-*Called from:* [`nbreport.measurement_table`](#nbreport-measurement-table), [`nbreport._default_index`](#nbreport-default-index), [`nbreport.inputs.choose_files`](#nbreport-inputs-choose-files), [`nbreport.inputs.add_data`](#nbreport-inputs-add-data), [`nbreport.figures.uninstall_captions`](#nbreport-figures-uninstall-captions), [`nbreport.figures.table`](#nbreport-figures-table), [`nbreport.wordtemplate._isolate`](#nbreport-wordtemplate-isolate), [`nbreport.wordtemplate._list_fields`](#nbreport-wordtemplate-list-fields), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`nbreport.wordtemplate.convert_template`](#nbreport-wordtemplate-convert-template), [`nbreport.wordtemplate.summary`](#nbreport-wordtemplate-summary), [`nbreport.files.extract_attachments`](#nbreport-files-extract-attachments), [`nbreport.testsuite_cases.py`](#nbreport-testsuite-cases-py), [`nbreport.testsuite_cases.C`](#nbreport-testsuite-cases-c), [`rule_span`](#pyreport-model-markdown-in-rule-span), [`_Converter.block`](#pyreport-model-markdown-in-converter-block), [`_Converter.directive_node`](#pyreport-model-markdown-in-converter-directive-node), [`parse`](#pyreport-model-markdown-in-parse), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.structure.structure`](#pyreport-model-structure-structure), [`pyreport.export.docx_writer._fences`](#pyreport-export-docx-writer-fences), [`pyreport.export.docx_writer.DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.export.docx_writer.DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`pyreport.export.docx_writer.DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields), [`pyreport.export.docx_writer.DocxWriter._set_custom_property`](#pyreport-export-docx-writer-docxwriter-set-custom-property), [`pyreport.export.docx_writer.DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.export.docx_writer.DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build), [`pyreport.export.word_pdf.main`](#pyreport-export-word-pdf-main), [`pyreport.export.helper.command`](#pyreport-export-helper-command)
+*Called from:* [`nbreport.measurement_table`](#nbreport-measurement-table), [`nbreport._default_index`](#nbreport-default-index), [`nbreport.inputs.choose_files`](#nbreport-inputs-choose-files), [`nbreport.inputs.add_data`](#nbreport-inputs-add-data), [`nbreport.figures.uninstall_captions`](#nbreport-figures-uninstall-captions), [`nbreport.figures.table`](#nbreport-figures-table), [`nbreport.convert.html_paragraphs`](#nbreport-convert-html-paragraphs), [`nbreport.convert.html_paragraphs.visit`](#nbreport-convert-html-paragraphs-visit), [`nbreport.wordtemplate._isolate`](#nbreport-wordtemplate-isolate), [`nbreport.wordtemplate._list_fields`](#nbreport-wordtemplate-list-fields), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`nbreport.wordtemplate.convert_template`](#nbreport-wordtemplate-convert-template), [`nbreport.wordtemplate.summary`](#nbreport-wordtemplate-summary), [`nbreport.files.extract_attachments`](#nbreport-files-extract-attachments), [`nbreport.testsuite_cases.py`](#nbreport-testsuite-cases-py), [`nbreport.testsuite_cases.C`](#nbreport-testsuite-cases-c), [`rule_span`](#pyreport-model-markdown-in-rule-span), [`_Converter.block`](#pyreport-model-markdown-in-converter-block), [`_Converter.directive_node`](#pyreport-model-markdown-in-converter-directive-node), [`parse`](#pyreport-model-markdown-in-parse), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.structure.structure`](#pyreport-model-structure-structure), [`pyreport.export.docx_writer._fences`](#pyreport-export-docx-writer-fences), [`pyreport.export.docx_writer.DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.export.docx_writer.DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`pyreport.export.docx_writer.DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields), [`pyreport.export.docx_writer.DocxWriter._set_custom_property`](#pyreport-export-docx-writer-docxwriter-set-custom-property), [`pyreport.export.docx_writer.DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.export.docx_writer.DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build), [`pyreport.export.word_pdf.main`](#pyreport-export-word-pdf-main), [`pyreport.export.helper.command`](#pyreport-export-helper-command)
 
 <sub>line 542</sub>
 
@@ -4819,7 +4919,7 @@ sheet: a workbook range), else None (it then stays a generic directive).
 
 *Called from:* [`_Converter.directive_node`](#pyreport-model-markdown-in-converter-directive-node)
 
-<sub>line 734</sub>
+<sub>line 739</sub>
 
 <a id="pyreport-model-markdown-in-converter-inlines"></a>
 
@@ -4832,9 +4932,9 @@ inlines(self, tokens: List[Token]) -> List[Node]
 Convert inline tokens into inline nodes with marks (bold, italic, code, strike, link, highlight,
 spans), images, math, fields, refs, citations and hard breaks.
 
-*Called from:* [`_Converter.block`](#pyreport-model-markdown-in-converter-block), [`_Converter.table`](#pyreport-model-markdown-in-converter-table), [`pyreport.export.docx_writer.DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`pyreport.export.docx_writer.DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table)
+*Called from:* [`_Converter.block`](#pyreport-model-markdown-in-converter-block), [`_Converter.table`](#pyreport-model-markdown-in-converter-table), [`pyreport.export.docx_writer.DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`pyreport.export.docx_writer.DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`pyreport.export.docx_writer.DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs)
 
-<sub>line 803</sub>
+<sub>line 808</sub>
 
 <a id="pyreport-model-markdown-in-converter-inlines-push"></a>
 
@@ -4848,7 +4948,7 @@ Add an inline node, carrying the marks that are open.
 
 *Called from:* [`rule_math_inline`](#pyreport-model-markdown-in-rule-math-inline), [`rule_field`](#pyreport-model-markdown-in-rule-field), [`rule_bare_ref`](#pyreport-model-markdown-in-rule-bare-ref), [`rule_citation_group`](#pyreport-model-markdown-in-rule-citation-group), [`rule_span`](#pyreport-model-markdown-in-rule-span), [`rule_highlight`](#pyreport-model-markdown-in-rule-highlight), [`rule_math_block`](#pyreport-model-markdown-in-rule-math-block), [`_Converter.inlines`](#pyreport-model-markdown-in-converter-inlines)
 
-<sub>line 810</sub>
+<sub>line 815</sub>
 
 <a id="pyreport-model-markdown-in-converter-inlines-pop"></a>
 
@@ -4860,9 +4960,9 @@ pop(kind: str) -> None
 
 Close the innermost open mark of type *kind*.
 
-*Called from:* [`nbreport.convert._Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`nbreport.convert._Converter.convert`](#nbreport-convert-converter-convert), [`nbreport.files.extract_attachments`](#nbreport-files-extract-attachments), [`nbreport.files.unpack`](#nbreport-files-unpack), [`pyreport.model.schema._clean_attrs`](#pyreport-model-schema-clean-attrs), [`pyreport.model.schema._norm_marks`](#pyreport-model-schema-norm-marks), [`pyreport.model.schema._without`](#pyreport-model-schema-without), [`pyreport.model.schema.normalize_inlines`](#pyreport-model-schema-normalize-inlines), [`pyreport.model.schema._norm_block`](#pyreport-model-schema-norm-block), [`_Converter.code`](#pyreport-model-markdown-in-converter-code), [`_Converter.list`](#pyreport-model-markdown-in-converter-list), [`_Converter.directive_node`](#pyreport-model-markdown-in-converter-directive-node), [`_Converter.known_directive`](#pyreport-model-markdown-in-converter-known-directive), [`_Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.markdown_out._strip_private`](#pyreport-model-markdown-out-strip-private), [`pyreport.model.bibtex.to_csl`](#pyreport-model-bibtex-to-csl), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.persistence.bundle.AssetStore.remove`](#pyreport-persistence-bundle-assetstore-remove)
+*Called from:* [`nbreport.convert._Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`nbreport.convert._Converter.convert`](#nbreport-convert-converter-convert), [`nbreport.convert.html_paragraphs`](#nbreport-convert-html-paragraphs), [`nbreport.files.extract_attachments`](#nbreport-files-extract-attachments), [`nbreport.files.unpack`](#nbreport-files-unpack), [`pyreport.model.schema._clean_attrs`](#pyreport-model-schema-clean-attrs), [`pyreport.model.schema._norm_marks`](#pyreport-model-schema-norm-marks), [`pyreport.model.schema._without`](#pyreport-model-schema-without), [`pyreport.model.schema.normalize_inlines`](#pyreport-model-schema-normalize-inlines), [`pyreport.model.schema._norm_block`](#pyreport-model-schema-norm-block), [`_Converter.code`](#pyreport-model-markdown-in-converter-code), [`_Converter.list`](#pyreport-model-markdown-in-converter-list), [`_Converter.directive_node`](#pyreport-model-markdown-in-converter-directive-node), [`_Converter.known_directive`](#pyreport-model-markdown-in-converter-known-directive), [`_Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.markdown_out._strip_private`](#pyreport-model-markdown-out-strip-private), [`pyreport.model.bibtex.to_csl`](#pyreport-model-bibtex-to-csl), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.persistence.bundle.AssetStore.remove`](#pyreport-persistence-bundle-assetstore-remove)
 
-<sub>line 816</sub>
+<sub>line 821</sub>
 
 <a id="pyreport-model-markdown-in-assign-ids"></a>
 
@@ -4876,7 +4976,7 @@ Give every data block an id and make ids unique. Returns warnings.
 
 *Called from:* [`parse`](#pyreport-model-markdown-in-parse), [`pyreport.model.document.ReportDocument.set_content`](#pyreport-model-document-reportdocument-set-content)
 
-<sub>line 884</sub>
+<sub>line 889</sub>
 
 <a id="pyreport-model-markdown-in-parse"></a>
 
@@ -4888,9 +4988,40 @@ parse(source: str, id_factory: Callable[[], str]=new_hidden_id, ids: bool=True) 
 
 Parse PyReport Markdown.  With *ids*, data blocks without an id get a hidden one.
 
-*Called from:* [`pyreport.model.markdown_out.to_markdown`](#pyreport-model-markdown-out-to-markdown), [`pyreport.model.document.ReportDocument.from_markdown`](#pyreport-model-document-reportdocument-from-markdown), [`pyreport.export.docx_writer._mml2omml`](#pyreport-export-docx-writer-mml2omml)
+*Called from:* [`caption_inlines`](#pyreport-model-markdown-in-caption-inlines), [`pyreport.model.markdown_out.to_markdown`](#pyreport-model-markdown-out-to-markdown), [`pyreport.model.document.ReportDocument.from_markdown`](#pyreport-model-document-reportdocument-from-markdown), [`pyreport.export.docx_writer._mml2omml`](#pyreport-export-docx-writer-mml2omml)
 
-<sub>line 906</sub>
+<sub>line 911</sub>
+
+<a id="pyreport-model-markdown-in-image-widths"></a>
+
+#### `_image_widths`
+
+```python
+_image_widths(inl: List[Node]) -> List[Node]
+```
+
+``![](a.png){width=1cm}``: the {width=...} right after a picture becomes the picture's width instead of
+text (only width; anything else stays text).
+
+*Called from:* [`_Converter.inlines`](#pyreport-model-markdown-in-converter-inlines)
+
+<sub>line 923</sub>
+
+<a id="pyreport-model-markdown-in-caption-inlines"></a>
+
+#### `caption_inlines`
+
+```python
+caption_inlines(text: str) -> List[Node]
+```
+
+A caption written as one line of text (a code block's caption=, a notebook's #| caption:) as inline
+nodes: emphasis, code, math, references (@fig:x) and citations work as in a paragraph. Text that is not
+a single paragraph (a list marker, a heading mark) stays plain text.
+
+*Called from:* [`pyreport.model.structure._walk_top`](#pyreport-model-structure-walk-top), [`pyreport.export.docx_writer.DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block)
+
+<sub>line 944</sub>
 
 <a id="pyreport-model-markdown-in-alt-text"></a>
 
@@ -4904,7 +5035,7 @@ Plain text of an image description (what a renderer puts in alt=).
 
 *Called from:* [`_Converter.inlines`](#pyreport-model-markdown-in-converter-inlines)
 
-<sub>line 918</sub>
+<sub>line 961</sub>
 
 <a id="pyreport-model-markdown-in-alt-text-walk"></a>
 
@@ -4918,7 +5049,7 @@ Collect the plain text of an image's alt tokens (math as $...$).
 
 *Called from:* [`nbreport.convert._Converter._cites`](#nbreport-convert-converter-cites), [`nbreport.files.restore_js`](#nbreport-files-restore-js), [`nbreport.files.pack`](#nbreport-files-pack), [`nbreport.testsuite.notebooks`](#nbreport-testsuite-notebooks), [`pyreport.model.schema.walk`](#pyreport-model-schema-walk), [`assign_ids`](#pyreport-model-markdown-in-assign-ids), [`_alt_text`](#pyreport-model-markdown-in-alt-text), [`pyreport.model.document.ReportDocument.nodes`](#pyreport-model-document-reportdocument-nodes), [`pyreport.model.structure._walk_top`](#pyreport-model-structure-walk-top)
 
-<sub>line 922</sub>
+<sub>line 965</sub>
 
 <a id="pyreport-model-markdown-in-span-attrs-at"></a>
 
@@ -4932,7 +5063,7 @@ Span attributes ``{.bold ...}`` starting at *pos*, or None.
 
 *Called from:* [`rule_citation_group`](#pyreport-model-markdown-in-rule-citation-group)
 
-<sub>line 937</sub>
+<sub>line 980</sub>
 
 <a id="mod-pyreport-model-markdown-out"></a>
 
@@ -5133,7 +5264,7 @@ text(self, t: str) -> None
 
 Write plain text (escaped).
 
-*Called from:* [`nbreport.tour._draw_pictures`](#nbreport-tour-draw-pictures), [`nbreport.testsuite._png`](#nbreport-testsuite-png), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.code`](#pyreport-model-markdown-in-converter-code), [`pyreport.model.markdown_in._Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`_Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.measure.new_table`](#pyreport-model-measure-new-table), [`pyreport.export.docx_writer.DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.persistence.bundle._load`](#pyreport-persistence-bundle-load)
+*Called from:* [`nbreport.convert.html_paragraphs`](#nbreport-convert-html-paragraphs), [`nbreport.convert.html_paragraphs.add`](#nbreport-convert-html-paragraphs-add), [`nbreport.tour._draw_pictures`](#nbreport-tour-draw-pictures), [`nbreport.testsuite._png`](#nbreport-testsuite-png), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.code`](#pyreport-model-markdown-in-converter-code), [`pyreport.model.markdown_in._Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_in.caption_inlines`](#pyreport-model-markdown-in-caption-inlines), [`_Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.measure.new_table`](#pyreport-model-measure-new-table), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.persistence.bundle._load`](#pyreport-persistence-bundle-load)
 
 <sub>line 168</sub>
 
@@ -5222,7 +5353,7 @@ A link destination, in <...> if it has spaces, brackets or backslashes.
 
 *Called from:* [`_Inline.close_mark`](#pyreport-model-markdown-out-inline-close-mark), [`_Inline.node`](#pyreport-model-markdown-out-inline-node)
 
-<sub>line 281</sub>
+<sub>line 282</sub>
 
 <a id="pyreport-model-markdown-out-title"></a>
 
@@ -5236,7 +5367,7 @@ A link title as " \"title\"" (escaped), or nothing.
 
 *Called from:* [`_Inline.close_mark`](#pyreport-model-markdown-out-inline-close-mark), [`_Inline.node`](#pyreport-model-markdown-out-inline-node)
 
-<sub>line 288</sub>
+<sub>line 289</sub>
 
 <a id="pyreport-model-markdown-out-inline-md"></a>
 
@@ -5250,7 +5381,7 @@ Inline nodes as Markdown text (readable form, or *safe*; *in_table* for table ce
 
 *Called from:* [`_Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`_Blocks.captions`](#pyreport-model-markdown-out-blocks-captions), [`_Blocks.table`](#pyreport-model-markdown-out-blocks-table)
 
-<sub>line 295</sub>
+<sub>line 296</sub>
 
 <a id="pyreport-model-markdown-out-indent"></a>
 
@@ -5264,7 +5395,7 @@ Indent text: *first* before the first line, *rest* before the others (list items
 
 *Called from:* [`_Blocks.list`](#pyreport-model-markdown-out-blocks-list)
 
-<sub>line 302</sub>
+<sub>line 303</sub>
 
 <a id="pyreport-model-markdown-out-quote"></a>
 
@@ -5278,7 +5409,7 @@ Prefix every line with "> " (blockquotes).
 
 *Called from:* [`nbreport.testsuite.case_header`](#nbreport-testsuite-case-header), [`_Blocks.block`](#pyreport-model-markdown-out-blocks-block)
 
-<sub>line 312</sub>
+<sub>line 313</sub>
 
 <a id="pyreport-model-markdown-out-blocks"></a>
 
@@ -5290,7 +5421,7 @@ class _Blocks
 
 Writes block nodes as Markdown.
 
-<sub>line 317</sub>
+<sub>line 318</sub>
 
 <a id="pyreport-model-markdown-out-blocks-init"></a>
 
@@ -5304,7 +5435,7 @@ __init__(self, safe: bool)
 
 *Called from:* [`pyreport.export.docx_writer.ExportError.__init__`](#pyreport-export-docx-writer-exporterror-init)
 
-<sub>line 319</sub>
+<sub>line 320</sub>
 
 <a id="pyreport-model-markdown-out-blocks-seq"></a>
 
@@ -5318,7 +5449,7 @@ Write a sequence of blocks separated by *sep* (an empty line).
 
 *Called from:* [`_Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`_Blocks.list`](#pyreport-model-markdown-out-blocks-list)
 
-<sub>line 323</sub>
+<sub>line 324</sub>
 
 <a id="pyreport-model-markdown-out-blocks-block"></a>
 
@@ -5334,7 +5465,7 @@ toc, bibliography, page break, horizontal rule.
 
 *Called from:* [`pyreport.model.markdown_in._Converter.blocks`](#pyreport-model-markdown-in-converter-blocks), [`_Blocks.seq`](#pyreport-model-markdown-out-blocks-seq), [`_with_marker`](#pyreport-model-markdown-out-with-marker), [`pyreport.export.docx_writer.DocxWriter.blocks`](#pyreport-export-docx-writer-docxwriter-blocks), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 332</sub>
+<sub>line 333</sub>
 
 <a id="pyreport-model-markdown-out-blocks-captions"></a>
 
@@ -5348,7 +5479,7 @@ The Markdown of the caption children of a node.
 
 *Called from:* [`_Blocks.block`](#pyreport-model-markdown-out-blocks-block)
 
-<sub>line 411</sub>
+<sub>line 412</sub>
 
 <a id="pyreport-model-markdown-out-blocks-directive"></a>
 
@@ -5363,7 +5494,7 @@ directives close correctly.
 
 *Called from:* [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`_Blocks.block`](#pyreport-model-markdown-out-blocks-block)
 
-<sub>line 416</sub>
+<sub>line 417</sub>
 
 <a id="pyreport-model-markdown-out-blocks-table"></a>
 
@@ -5377,7 +5508,7 @@ A pipe table (with the alignment row).
 
 *Called from:* [`nbreport.figures.table`](#nbreport-figures-table), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`_Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs)
 
-<sub>line 426</sub>
+<sub>line 427</sub>
 
 <a id="pyreport-model-markdown-out-blocks-list"></a>
 
@@ -5390,9 +5521,9 @@ list(self, b: Node, prev: Optional[Node]) -> str
 A list: - / * or 1. / 1) markers (alternated so two lists in a row stay separate), task markers,
 tight or loose.
 
-*Called from:* [`nbreport.measurement_table`](#nbreport-measurement-table), [`nbreport._default_index`](#nbreport-default-index), [`nbreport.inputs.choose_files`](#nbreport-inputs-choose-files), [`nbreport.inputs.add_data`](#nbreport-inputs-add-data), [`nbreport.figures.uninstall_captions`](#nbreport-figures-uninstall-captions), [`nbreport.figures.table`](#nbreport-figures-table), [`nbreport.wordtemplate._isolate`](#nbreport-wordtemplate-isolate), [`nbreport.wordtemplate._list_fields`](#nbreport-wordtemplate-list-fields), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`nbreport.wordtemplate.convert_template`](#nbreport-wordtemplate-convert-template), [`nbreport.wordtemplate.summary`](#nbreport-wordtemplate-summary), [`nbreport.files.extract_attachments`](#nbreport-files-extract-attachments), [`nbreport.testsuite_cases.py`](#nbreport-testsuite-cases-py), [`nbreport.testsuite_cases.C`](#nbreport-testsuite-cases-c), [`pyreport.model.markdown_in.rule_span`](#pyreport-model-markdown-in-rule-span), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.directive_node`](#pyreport-model-markdown-in-converter-directive-node), [`pyreport.model.markdown_in.parse`](#pyreport-model-markdown-in-parse), [`_Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.structure.structure`](#pyreport-model-structure-structure), [`pyreport.export.docx_writer._fences`](#pyreport-export-docx-writer-fences), [`pyreport.export.docx_writer.DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.export.docx_writer.DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`pyreport.export.docx_writer.DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields), [`pyreport.export.docx_writer.DocxWriter._set_custom_property`](#pyreport-export-docx-writer-docxwriter-set-custom-property), [`pyreport.export.docx_writer.DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.export.docx_writer.DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build), [`pyreport.export.word_pdf.main`](#pyreport-export-word-pdf-main), [`pyreport.export.helper.command`](#pyreport-export-helper-command)
+*Called from:* [`nbreport.measurement_table`](#nbreport-measurement-table), [`nbreport._default_index`](#nbreport-default-index), [`nbreport.inputs.choose_files`](#nbreport-inputs-choose-files), [`nbreport.inputs.add_data`](#nbreport-inputs-add-data), [`nbreport.figures.uninstall_captions`](#nbreport-figures-uninstall-captions), [`nbreport.figures.table`](#nbreport-figures-table), [`nbreport.convert.html_paragraphs`](#nbreport-convert-html-paragraphs), [`nbreport.convert.html_paragraphs.visit`](#nbreport-convert-html-paragraphs-visit), [`nbreport.wordtemplate._isolate`](#nbreport-wordtemplate-isolate), [`nbreport.wordtemplate._list_fields`](#nbreport-wordtemplate-list-fields), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`nbreport.wordtemplate.convert_template`](#nbreport-wordtemplate-convert-template), [`nbreport.wordtemplate.summary`](#nbreport-wordtemplate-summary), [`nbreport.files.extract_attachments`](#nbreport-files-extract-attachments), [`nbreport.testsuite_cases.py`](#nbreport-testsuite-cases-py), [`nbreport.testsuite_cases.C`](#nbreport-testsuite-cases-c), [`pyreport.model.markdown_in.rule_span`](#pyreport-model-markdown-in-rule-span), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.directive_node`](#pyreport-model-markdown-in-converter-directive-node), [`pyreport.model.markdown_in.parse`](#pyreport-model-markdown-in-parse), [`_Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.structure.structure`](#pyreport-model-structure-structure), [`pyreport.export.docx_writer._fences`](#pyreport-export-docx-writer-fences), [`pyreport.export.docx_writer.DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.export.docx_writer.DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`pyreport.export.docx_writer.DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields), [`pyreport.export.docx_writer.DocxWriter._set_custom_property`](#pyreport-export-docx-writer-docxwriter-set-custom-property), [`pyreport.export.docx_writer.DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.export.docx_writer.DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build), [`pyreport.export.word_pdf.main`](#pyreport-export-word-pdf-main), [`pyreport.export.helper.command`](#pyreport-export-helper-command)
 
-<sub>line 444</sub>
+<sub>line 445</sub>
 
 <a id="pyreport-model-markdown-out-blocks-bullet"></a>
 
@@ -5406,7 +5537,7 @@ The bullet marker a list was written with.
 
 *Called from:* [`_Blocks.list`](#pyreport-model-markdown-out-blocks-list)
 
-<sub>line 482</sub>
+<sub>line 483</sub>
 
 <a id="pyreport-model-markdown-out-blocks-delim"></a>
 
@@ -5420,7 +5551,7 @@ The number delimiter a numbered list was written with.
 
 *Called from:* [`_Blocks.list`](#pyreport-model-markdown-out-blocks-list)
 
-<sub>line 487</sub>
+<sub>line 488</sub>
 
 <a id="pyreport-model-markdown-out-blocks-md"></a>
 
@@ -5432,7 +5563,7 @@ _blocks_md(blocks: List[Node], safe: bool) -> str
 
 Top-level blocks; tracks list markers across siblings.
 
-<sub>line 492</sub>
+<sub>line 493</sub>
 
 <a id="pyreport-model-markdown-out-with-marker"></a>
 
@@ -5446,7 +5577,7 @@ Write a block with *w* (kept for callers; same as w.block).
 
 *Called from:* [`_blocks_md`](#pyreport-model-markdown-out-blocks-md), [`to_markdown`](#pyreport-model-markdown-out-to-markdown)
 
-<sub>line 503</sub>
+<sub>line 504</sub>
 
 <a id="pyreport-model-markdown-out-front-matter-md"></a>
 
@@ -5460,7 +5591,7 @@ The front matter as YAML between --- lines (empty if there is none).
 
 *Called from:* [`to_markdown`](#pyreport-model-markdown-out-to-markdown)
 
-<sub>line 510</sub>
+<sub>line 511</sub>
 
 <a id="pyreport-model-markdown-out-strip-private"></a>
 
@@ -5474,7 +5605,7 @@ Remove the writer's private keys (_marker ...) from nodes.
 
 *Called from:* [`to_markdown`](#pyreport-model-markdown-out-to-markdown)
 
-<sub>line 518</sub>
+<sub>line 519</sub>
 
 <a id="pyreport-model-markdown-out-to-markdown"></a>
 
@@ -5488,7 +5619,7 @@ Canonical Markdown for *meta* + document *d* (validated first).
 
 *Called from:* [`pyreport.model.document.ReportDocument.to_markdown`](#pyreport-model-document-reportdocument-to-markdown), [`pyreport.persistence.bundle.build_members`](#pyreport-persistence-bundle-build-members)
 
-<sub>line 526</sub>
+<sub>line 527</sub>
 
 <a id="pyreport-model-markdown-out-same"></a>
 
@@ -5502,7 +5633,7 @@ True if a block written and parsed back equals the normalised block (the round-t
 
 *Called from:* [`to_markdown`](#pyreport-model-markdown-out-to-markdown)
 
-<sub>line 554</sub>
+<sub>line 555</sub>
 
 <a id="pyreport-model-markdown-out-clean"></a>
 
@@ -5516,7 +5647,7 @@ A copy of a node without private (_...) keys.
 
 *Called from:* [`_same`](#pyreport-model-markdown-out-same)
 
-<sub>line 560</sub>
+<sub>line 561</sub>
 
 <a id="mod-pyreport-model-document"></a>
 
@@ -5996,7 +6127,7 @@ The year of a CSL item (issued date-parts, or a year field), as text.
 
 *Called from:* [`short_reference`](#pyreport-model-structure-short-reference), [`reference_text`](#pyreport-model-structure-reference-text)
 
-<sub>line 132</sub>
+<sub>line 138</sub>
 
 <a id="pyreport-model-structure-names"></a>
 
@@ -6010,7 +6141,7 @@ The authors (or editors) of a CSL item as "J. Smith" (initials, family name); li
 
 *Called from:* [`nbreport.references._names`](#nbreport-references-names), [`nbreport.references.to_csl`](#nbreport-references-to-csl), [`short_reference`](#pyreport-model-structure-short-reference), [`reference_text`](#pyreport-model-structure-reference-text)
 
-<sub>line 141</sub>
+<sub>line 147</sub>
 
 <a id="pyreport-model-structure-short-author"></a>
 
@@ -6024,7 +6155,7 @@ short_author(item: Dict[str, Any]) -> str
 
 *Called from:* [`nbreport.references.notebook_references`](#nbreport-references-notebook-references), [`structure`](#pyreport-model-structure-structure)
 
-<sub>line 156</sub>
+<sub>line 162</sub>
 
 <a id="pyreport-model-structure-short-reference"></a>
 
@@ -6038,7 +6169,7 @@ short_reference(item: Dict[str, Any]) -> str
 
 *Called from:* [`nbreport.references.notebook_references`](#nbreport-references-notebook-references), [`structure`](#pyreport-model-structure-structure)
 
-<sub>line 169</sub>
+<sub>line 175</sub>
 
 <a id="pyreport-model-structure-reference-text"></a>
 
@@ -6052,7 +6183,7 @@ An IEEE-like reference line (the export formats with the template's CSL style).
 
 *Called from:* [`nbreport.references.notebook_references`](#nbreport-references-notebook-references), [`structure`](#pyreport-model-structure-structure)
 
-<sub>line 183</sub>
+<sub>line 189</sub>
 
 <a id="pyreport-model-structure-structure"></a>
 
@@ -6079,7 +6210,7 @@ numbering.js follow the same rules.
 
 *Called from:* [`pyreport.export.docx_writer.DocxWriter.__init__`](#pyreport-export-docx-writer-docxwriter-init)
 
-<sub>line 229</sub>
+<sub>line 235</sub>
 
 <a id="pyreport-model-structure-structure-chapter-no"></a>
 
@@ -6093,7 +6224,7 @@ The current chapter's number: "3", or the appendix letter after ::: appendices.
 
 *Called from:* [`structure`](#pyreport-model-structure-structure)
 
-<sub>line 266</sub>
+<sub>line 272</sub>
 
 <a id="pyreport-model-structure-bibliography-html"></a>
 
@@ -6105,7 +6236,7 @@ bibliography_html(entries: List[Dict[str, Any]]) -> str
 
 The bibliography entries as HTML for the PyReport editor ([n] text; unknown keys marked).
 
-<sub>line 367</sub>
+<sub>line 373</sub>
 
 <a id="mod-pyreport-model-fields"></a>
 
@@ -6674,7 +6805,7 @@ numbering_formats(self) -> Dict[str, str]
 The caption formats from *numbering* that structure() understands (fig, tbl, eq, code, sec,
 appendix).
 
-*Called from:* [`pyreport.export.docx_writer.DocxWriter.__init__`](#pyreport-export-docx-writer-docxwriter-init)
+*Called from:* [`nbreport.export.numbering_of`](#nbreport-export-numbering-of), [`pyreport.export.docx_writer.DocxWriter.__init__`](#pyreport-export-docx-writer-docxwriter-init)
 
 <sub>line 176</sub>
 
@@ -6716,7 +6847,7 @@ find_profile(name: str, directory: Optional[str]=None) -> Optional[Profile]
 
 The profile named *name*, or None.
 
-*Called from:* [`nbreport.export.export`](#nbreport-export-export)
+*Called from:* [`nbreport.export.numbering_of`](#nbreport-export-numbering-of), [`nbreport.export.export`](#nbreport-export-export)
 
 <sub>line 207</sub>
 
@@ -6828,6 +6959,7 @@ Word updates the fields (it does on open, and the PDF route does it first).
 |---|---|
 | [`w`](#pyreport-export-docx-writer-w) | The Clark name of a w: tag, for lxml. |
 | [`el`](#pyreport-export-docx-writer-el) | ``el("p")`` -> <w:p>; attributes become w: attributes. |
+| [`width_emu`](#pyreport-export-docx-writer-width-emu) | A picture width ("70%", "1cm", "25mm", "2in", "72pt", "300px") in EMU; None if it isn't one. |
 | [`ExportLog`](#pyreport-export-docx-writer-exportlog) | The messages of one export: (level, message) with level info, warning or error. |
 | [`ExportLog.info`](#pyreport-export-docx-writer-exportlog-info) | Record an info message. |
 | [`ExportLog.warn`](#pyreport-export-docx-writer-exportlog-warn) | Record a warning (each text once). |
@@ -6919,7 +7051,7 @@ The Clark name of a w: tag, for lxml.
 
 *Called from:* [`nbreport.wordtemplate.el`](#nbreport-wordtemplate-el), [`nbreport.wordtemplate._simple`](#nbreport-wordtemplate-simple), [`nbreport.wordtemplate._run_text`](#nbreport-wordtemplate-run-text), [`nbreport.wordtemplate._set_run_text`](#nbreport-wordtemplate-set-run-text), [`nbreport.wordtemplate._segments`](#nbreport-wordtemplate-segments), [`nbreport.wordtemplate._para_text`](#nbreport-wordtemplate-para-text), [`nbreport.wordtemplate._wrap_placeholder`](#nbreport-wordtemplate-wrap-placeholder), [`nbreport.wordtemplate._revision_table`](#nbreport-wordtemplate-revision-table), [`nbreport.wordtemplate._isolate`](#nbreport-wordtemplate-isolate), [`nbreport.wordtemplate._blank`](#nbreport-wordtemplate-blank), [`nbreport.wordtemplate._list_fields`](#nbreport-wordtemplate-list-fields), [`nbreport.wordtemplate._properties`](#nbreport-wordtemplate-properties), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`nbreport.wordtemplate.convert_template`](#nbreport-wordtemplate-convert-template), [`DocxWriter._style_numpr`](#pyreport-export-docx-writer-docxwriter-style-numpr), [`DocxWriter._abstract_of`](#pyreport-export-docx-writer-docxwriter-abstract-of), [`DocxWriter._heading_ilvl`](#pyreport-export-docx-writer-docxwriter-heading-ilvl), [`DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id), [`DocxWriter.hyperlink`](#pyreport-export-docx-writer-docxwriter-hyperlink), [`DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`DocxWriter._num_id`](#pyreport-export-docx-writer-docxwriter-num-id), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`DocxWriter._controls`](#pyreport-export-docx-writer-docxwriter-controls), [`DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`DocxWriter._control_to_list`](#pyreport-export-docx-writer-docxwriter-control-to-list), [`DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`DocxWriter._insert_body`](#pyreport-export-docx-writer-docxwriter-insert-body), [`DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`DocxWriter._update_fields_on_open`](#pyreport-export-docx-writer-docxwriter-update-fields-on-open)
 
-<sub>line 47</sub>
+<sub>line 48</sub>
 
 <a id="pyreport-export-docx-writer-el"></a>
 
@@ -6933,7 +7065,21 @@ el(tag: str, *children, **attrs) -> etree._Element
 
 *Called from:* [`nbreport.wordtemplate._set_run_text`](#nbreport-wordtemplate-set-run-text), [`nbreport.wordtemplate._new_sdt`](#nbreport-wordtemplate-new-sdt), [`nbreport.wordtemplate._revision_table`](#nbreport-wordtemplate-revision-table), [`nbreport.wordtemplate._isolate`](#nbreport-wordtemplate-isolate), [`nbreport.wordtemplate._list_fields`](#nbreport-wordtemplate-list-fields), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id), [`DocxWriter.para`](#pyreport-export-docx-writer-docxwriter-para), [`DocxWriter.run`](#pyreport-export-docx-writer-docxwriter-run), [`DocxWriter.field_runs`](#pyreport-export-docx-writer-docxwriter-field-runs), [`DocxWriter.field_runs.r`](#pyreport-export-docx-writer-docxwriter-field-runs-r), [`DocxWriter.wrap_bookmark`](#pyreport-export-docx-writer-docxwriter-wrap-bookmark), [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`DocxWriter.hyperlink`](#pyreport-export-docx-writer-docxwriter-hyperlink), [`DocxWriter.cross_ref`](#pyreport-export-docx-writer-docxwriter-cross-ref), [`DocxWriter.picture_runs`](#pyreport-export-docx-writer-docxwriter-picture-runs), [`DocxWriter._num_id`](#pyreport-export-docx-writer-docxwriter-num-id), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`DocxWriter.sheet_table`](#pyreport-export-docx-writer-docxwriter-sheet-table), [`DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`DocxWriter.grid`](#pyreport-export-docx-writer-docxwriter-grid), [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`DocxWriter._field_paragraph`](#pyreport-export-docx-writer-docxwriter-field-paragraph), [`DocxWriter._field_paragraph.run`](#pyreport-export-docx-writer-docxwriter-field-paragraph-run), [`DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`DocxWriter.list_block`](#pyreport-export-docx-writer-docxwriter-list-block), [`DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs), [`DocxWriter.field_part`](#pyreport-export-docx-writer-docxwriter-field-part), [`DocxWriter.instr_run`](#pyreport-export-docx-writer-docxwriter-instr-run), [`DocxWriter._update_fields_on_open`](#pyreport-export-docx-writer-docxwriter-update-fields-on-open), [`DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build)
 
-<sub>line 52</sub>
+<sub>line 53</sub>
+
+<a id="pyreport-export-docx-writer-width-emu"></a>
+
+#### `width_emu`
+
+```python
+width_emu(width: str, text_width: int) -> Optional[int]
+```
+
+A picture width ("70%", "1cm", "25mm", "2in", "72pt", "300px") in EMU; None if it isn't one.
+
+*Called from:* [`DocxWriter.picture_runs`](#pyreport-export-docx-writer-docxwriter-picture-runs)
+
+<sub>line 68</sub>
 
 <a id="pyreport-export-docx-writer-exportlog"></a>
 
@@ -6949,7 +7095,7 @@ Errors mean the document is wrong (a reference to no label, a citation not in th
 empty, a picture missing); the document is still written, with the problem visible in it (e.g. "@fig:x"),
 and nbreport prints the messages.
 
-<sub>line 67</sub>
+<sub>line 81</sub>
 
 <a id="pyreport-export-docx-writer-exportlog-info"></a>
 
@@ -6963,7 +7109,7 @@ Record an info message.
 
 *Called from:* [`DocxWriter._create_code_style`](#pyreport-export-docx-writer-docxwriter-create-code-style), [`DocxWriter._create_bibliography_style`](#pyreport-export-docx-writer-docxwriter-create-bibliography-style), [`DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields)
 
-<sub>line 76</sub>
+<sub>line 90</sub>
 
 <a id="pyreport-export-docx-writer-exportlog-warn"></a>
 
@@ -6977,7 +7123,7 @@ Record a warning (each text once).
 
 *Called from:* [`nbreport.figures.read_range`](#nbreport-figures-read-range), [`DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id), [`DocxWriter.heading_style`](#pyreport-export-docx-writer-docxwriter-heading-style), [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`DocxWriter.field_text`](#pyreport-export-docx-writer-docxwriter-field-text), [`DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`DocxWriter.picture_runs`](#pyreport-export-docx-writer-docxwriter-picture-runs), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`DocxWriter._csl_entries`](#pyreport-export-docx-writer-docxwriter-csl-entries), [`DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields), [`DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`DocxWriter._insert_body`](#pyreport-export-docx-writer-docxwriter-insert-body)
 
-<sub>line 80</sub>
+<sub>line 94</sub>
 
 <a id="pyreport-export-docx-writer-exportlog-error"></a>
 
@@ -6991,7 +7137,7 @@ Record an error (each text once).
 
 *Called from:* [`DocxWriter.field_text`](#pyreport-export-docx-writer-docxwriter-field-text), [`DocxWriter.citation_text`](#pyreport-export-docx-writer-docxwriter-citation-text), [`DocxWriter.cross_ref`](#pyreport-export-docx-writer-docxwriter-cross-ref), [`DocxWriter.picture_runs`](#pyreport-export-docx-writer-docxwriter-picture-runs), [`DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields)
 
-<sub>line 85</sub>
+<sub>line 99</sub>
 
 <a id="pyreport-export-docx-writer-exportlog-errors"></a>
 
@@ -7003,7 +7149,7 @@ errors(self) -> List[str]
 
 The error messages.
 
-<sub>line 91</sub>
+<sub>line 105</sub>
 
 <a id="pyreport-export-docx-writer-exportlog-warnings"></a>
 
@@ -7015,7 +7161,7 @@ warnings(self) -> List[str]
 
 The warning messages.
 
-<sub>line 96</sub>
+<sub>line 110</sub>
 
 <a id="pyreport-export-docx-writer-exportlog-text"></a>
 
@@ -7027,9 +7173,9 @@ text(self) -> str
 
 All messages as "LEVEL: message" lines.
 
-*Called from:* [`nbreport.tour._draw_pictures`](#nbreport-tour-draw-pictures), [`nbreport.testsuite._png`](#nbreport-testsuite-png), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.code`](#pyreport-model-markdown-in-converter-code), [`pyreport.model.markdown_in._Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.measure.new_table`](#pyreport-model-measure-new-table), [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.persistence.bundle._load`](#pyreport-persistence-bundle-load)
+*Called from:* [`nbreport.convert.html_paragraphs`](#nbreport-convert-html-paragraphs), [`nbreport.convert.html_paragraphs.add`](#nbreport-convert-html-paragraphs-add), [`nbreport.tour._draw_pictures`](#nbreport-tour-draw-pictures), [`nbreport.testsuite._png`](#nbreport-testsuite-png), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.code`](#pyreport-model-markdown-in-converter-code), [`pyreport.model.markdown_in._Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_in.caption_inlines`](#pyreport-model-markdown-in-caption-inlines), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.measure.new_table`](#pyreport-model-measure-new-table), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.persistence.bundle._load`](#pyreport-persistence-bundle-load)
 
-<sub>line 100</sub>
+<sub>line 114</sub>
 
 <a id="pyreport-export-docx-writer-exporterror"></a>
 
@@ -7042,7 +7188,7 @@ class ExportError(Exception)
 The export could not be done at all (template missing or unreadable, file can't be written); *log* holds the
 messages so far.
 
-<sub>line 105</sub>
+<sub>line 119</sub>
 
 <a id="pyreport-export-docx-writer-exporterror-init"></a>
 
@@ -7054,7 +7200,7 @@ __init__(self, message: str, log: Optional[ExportLog]=None)
 
 The message and the log.
 
-<sub>line 109</sub>
+<sub>line 123</sub>
 
 <a id="pyreport-export-docx-writer-mml2omml"></a>
 
@@ -7069,7 +7215,7 @@ None if there is none (equations are then written as text).
 
 *Called from:* [`omml`](#pyreport-export-docx-writer-omml)
 
-<sub>line 120</sub>
+<sub>line 134</sub>
 
 <a id="pyreport-export-docx-writer-omml"></a>
 
@@ -7083,7 +7229,7 @@ LaTeX -> Office Math (m:oMath), or None if it cannot be converted.
 
 *Called from:* [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs)
 
-<sub>line 131</sub>
+<sub>line 145</sub>
 
 <a id="pyreport-export-docx-writer-fences"></a>
 
@@ -7098,7 +7244,7 @@ MML2OMML only makes growing brackets (m:d) from <mfenced>, so those rows are rew
 
 *Called from:* [`omml`](#pyreport-export-docx-writer-omml)
 
-<sub>line 156</sub>
+<sub>line 170</sub>
 
 <a id="pyreport-export-docx-writer-math-png"></a>
 
@@ -7112,7 +7258,7 @@ Fallback: the formula as a picture (Matplotlib MathText).
 
 *Called from:* [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block)
 
-<sub>line 177</sub>
+<sub>line 191</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter"></a>
 
@@ -7127,7 +7273,7 @@ each block into WordprocessingML (paragraphs, tables, pictures, equations, capti
 fields for references), puts the body at the profile's body place, fills fields, document properties and the
 revision table, resolves the contents/lists and the template's own fields. export_docx() drives it.
 
-<sub>line 194</sub>
+<sub>line 208</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-init"></a>
 
@@ -7143,7 +7289,7 @@ template is missing or unreadable.
 
 *Called from:* [`ExportError.__init__`](#pyreport-export-docx-writer-exporterror-init)
 
-<sub>line 200</sub>
+<sub>line 214</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-init-field-value"></a>
 
@@ -7157,7 +7303,7 @@ The cached value of a field node ({=expr}) from the last run, or None.
 
 *Called from:* [`pyreport.model.measure._cell_text`](#pyreport-model-measure-cell-text)
 
-<sub>line 223</sub>
+<sub>line 237</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-style-id"></a>
 
@@ -7172,7 +7318,7 @@ missing code or bibliography style is created, other missing styles are warned a
 
 *Called from:* [`DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`DocxWriter.sheet_table`](#pyreport-export-docx-writer-docxwriter-sheet-table), [`DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`DocxWriter.grid`](#pyreport-export-docx-writer-docxwriter-grid), [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`DocxWriter.list_block`](#pyreport-export-docx-writer-docxwriter-list-block), [`DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs)
 
-<sub>line 249</sub>
+<sub>line 263</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-heading-style"></a>
 
@@ -7187,7 +7333,7 @@ template has no such style.
 
 *Called from:* [`DocxWriter._heading_numbered`](#pyreport-export-docx-writer-docxwriter-heading-numbered), [`DocxWriter._heading_ilvl`](#pyreport-export-docx-writer-docxwriter-heading-ilvl), [`DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography)
 
-<sub>line 274</sub>
+<sub>line 288</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-create-code-style"></a>
 
@@ -7201,7 +7347,7 @@ Add a paragraph style for code (Consolas 9 pt, no spacing) when the template has
 
 *Called from:* [`DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id)
 
-<sub>line 288</sub>
+<sub>line 302</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-create-bibliography-style"></a>
 
@@ -7216,7 +7362,7 @@ has none; Word's own "Bibliography" style is only in a document once it has been
 
 *Called from:* [`DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id)
 
-<sub>line 302</sub>
+<sub>line 316</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-heading-numbered"></a>
 
@@ -7230,7 +7376,7 @@ Do the template's heading styles carry numbering (needed for "Section 2.1" refer
 
 *Called from:* [`DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter._toc_entry`](#pyreport-export-docx-writer-docxwriter-toc-entry)
 
-<sub>line 319</sub>
+<sub>line 333</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-style-numpr"></a>
 
@@ -7244,7 +7390,7 @@ The numPr of a paragraph style (or of a style it is based on).
 
 *Called from:* [`DocxWriter._heading_numbered`](#pyreport-export-docx-writer-docxwriter-heading-numbered), [`DocxWriter._abstract_of`](#pyreport-export-docx-writer-docxwriter-abstract-of), [`DocxWriter._heading_ilvl`](#pyreport-export-docx-writer-docxwriter-heading-ilvl), [`DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id)
 
-<sub>line 325</sub>
+<sub>line 339</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-abstract-of"></a>
 
@@ -7259,7 +7405,7 @@ to copy the heading numbering for appendices.
 
 *Called from:* [`DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id)
 
-<sub>line 341</sub>
+<sub>line 355</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-heading-ilvl"></a>
 
@@ -7273,7 +7419,7 @@ The list level the template's heading style uses for a heading level.
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 362</sub>
+<sub>line 376</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-appendix-num-id"></a>
 
@@ -7287,7 +7433,7 @@ A copy of the headings' numbering whose first level is "Appendix A", "Appendix B
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 368</sub>
+<sub>line 382</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-chapter-text"></a>
 
@@ -7301,7 +7447,7 @@ The current chapter as text: "3", or the letter in the appendices.
 
 *Called from:* [`DocxWriter.numbered_label`](#pyreport-export-docx-writer-docxwriter-numbered-label), [`DocxWriter.next_caption`](#pyreport-export-docx-writer-docxwriter-next-caption), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 426</sub>
+<sub>line 440</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-para"></a>
 
@@ -7315,7 +7461,7 @@ A new paragraph with a style, children, alignment, keep-with-next and extra para
 
 *Called from:* [`DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`DocxWriter.sheet_table`](#pyreport-export-docx-writer-docxwriter-sheet-table), [`DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`DocxWriter.grid`](#pyreport-export-docx-writer-docxwriter-grid), [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`DocxWriter.list_block`](#pyreport-export-docx-writer-docxwriter-list-block), [`DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs)
 
-<sub>line 431</sub>
+<sub>line 445</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-run"></a>
 
@@ -7330,7 +7476,7 @@ underline, sub/superscript) and a character style.
 
 *Called from:* [`nbreport.wordtemplate._list_fields`](#nbreport-wordtemplate-list-fields), [`nbreport.vsix.install`](#nbreport-vsix-install), [`DocxWriter.numbered_label`](#pyreport-export-docx-writer-docxwriter-numbered-label), [`DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`DocxWriter.cross_ref`](#pyreport-export-docx-writer-docxwriter-cross-ref), [`DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`DocxWriter.picture_runs`](#pyreport-export-docx-writer-docxwriter-picture-runs), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`DocxWriter.sheet_table`](#pyreport-export-docx-writer-docxwriter-sheet-table), [`DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`DocxWriter.grid`](#pyreport-export-docx-writer-docxwriter-grid), [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`DocxWriter._field_paragraph`](#pyreport-export-docx-writer-docxwriter-field-paragraph), [`DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`DocxWriter.list_block`](#pyreport-export-docx-writer-docxwriter-list-block), [`DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs), [`pyreport.export.word_pdf.convert_in_helper`](#pyreport-export-word-pdf-convert-in-helper)
 
-<sub>line 451</sub>
+<sub>line 465</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-field-runs"></a>
 
@@ -7345,7 +7491,7 @@ until Word updates fields).
 
 *Called from:* [`DocxWriter.numbered_label`](#pyreport-export-docx-writer-docxwriter-numbered-label), [`DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs)
 
-<sub>line 487</sub>
+<sub>line 501</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-field-runs-r"></a>
 
@@ -7359,7 +7505,7 @@ A run holding *kids*, with the given formatting.
 
 *Called from:* [`DocxWriter.field_runs`](#pyreport-export-docx-writer-docxwriter-field-runs)
 
-<sub>line 491</sub>
+<sub>line 505</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-bookmark-name"></a>
 
@@ -7374,7 +7520,7 @@ cross-references.
 
 *Called from:* [`DocxWriter.numbered_label`](#pyreport-export-docx-writer-docxwriter-numbered-label), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 509</sub>
+<sub>line 523</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-wrap-bookmark"></a>
 
@@ -7388,7 +7534,7 @@ Put a bookmark around *elements*.
 
 *Called from:* [`DocxWriter.numbered_label`](#pyreport-export-docx-writer-docxwriter-numbered-label), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 521</sub>
+<sub>line 535</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-numbered-label"></a>
 
@@ -7402,7 +7548,7 @@ Runs for "Figure 3" with SEQ / STYLEREF fields, in bookmarks when the block has 
 
 *Called from:* [`DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block)
 
-<sub>line 527</sub>
+<sub>line 541</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-next-caption"></a>
 
@@ -7416,7 +7562,7 @@ next_caption(self, node: S.Node) -> Optional[Tuple[str, str]]
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.sheet_figure`](#pyreport-export-docx-writer-docxwriter-sheet-figure), [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block)
 
-<sub>line 561</sub>
+<sub>line 575</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-caption-para"></a>
 
@@ -7431,7 +7577,7 @@ the caption text, in the caption style. Also recorded for the list of figures/ta
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.sheet_figure`](#pyreport-export-docx-writer-docxwriter-sheet-figure), [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block)
 
-<sub>line 576</sub>
+<sub>line 590</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-inlines"></a>
 
@@ -7444,9 +7590,9 @@ inlines(self, nodes: List[S.Node], rstyle: Optional[str]=None) -> List[etree._El
 Inline nodes as runs: text with marks, line breaks, inline math, images, fields, citations,
 cross-references, links.
 
-*Called from:* [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.table`](#pyreport-model-markdown-in-converter-table), [`DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table)
+*Called from:* [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.table`](#pyreport-model-markdown-in-converter-table), [`DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs)
 
-<sub>line 590</sub>
+<sub>line 604</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-hyperlink"></a>
 
@@ -7461,7 +7607,7 @@ style.
 
 *Called from:* [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines)
 
-<sub>line 628</sub>
+<sub>line 642</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-field-text"></a>
 
@@ -7476,7 +7622,7 @@ no value.
 
 *Called from:* [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines)
 
-<sub>line 655</sub>
+<sub>line 669</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-citation-text"></a>
 
@@ -7491,7 +7637,7 @@ number. Errors for keys not in the reference list.
 
 *Called from:* [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines)
 
-<sub>line 674</sub>
+<sub>line 688</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-cross-ref"></a>
 
@@ -7506,7 +7652,7 @@ reference); an error and the literal @label if the label doesn't exist.
 
 *Called from:* [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines)
 
-<sub>line 690</sub>
+<sub>line 704</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-resolve-refs"></a>
 
@@ -7522,7 +7668,7 @@ headings use the template's numbering or the text), now that every bookmark exis
 
 *Called from:* [`DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build)
 
-<sub>line 706</sub>
+<sub>line 720</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-picture-runs"></a>
 
@@ -7538,7 +7684,7 @@ its crop applied) or from *data*; *width* ("70%") scales it to the text width. A
 
 *Called from:* [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`DocxWriter.sheet_table`](#pyreport-export-docx-writer-docxwriter-sheet-table), [`DocxWriter.grid`](#pyreport-export-docx-writer-docxwriter-grid), [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs)
 
-<sub>line 769</sub>
+<sub>line 783</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-num-id"></a>
 
@@ -7553,7 +7699,7 @@ numbering.xml); numbered lists restarting at *start* get their own instance.
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 819</sub>
+<sub>line 833</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-blocks"></a>
 
@@ -7567,7 +7713,7 @@ Write a list of block nodes (see block).
 
 *Called from:* [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.list`](#pyreport-model-markdown-in-converter-list), [`pyreport.model.markdown_in._Converter.directive`](#pyreport-model-markdown-in-converter-directive), [`pyreport.model.markdown_in.parse`](#pyreport-model-markdown-in-parse), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build)
 
-<sub>line 855</sub>
+<sub>line 869</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-block"></a>
 
@@ -7584,7 +7730,7 @@ appendices marker, other directives (their content, or nothing).
 
 *Called from:* [`pyreport.model.markdown_in._Converter.blocks`](#pyreport-model-markdown-in-converter-blocks), [`pyreport.model.markdown_out._Blocks.seq`](#pyreport-model-markdown-out-blocks-seq), [`pyreport.model.markdown_out._with_marker`](#pyreport-model-markdown-out-with-marker), [`DocxWriter.blocks`](#pyreport-export-docx-writer-docxwriter-blocks)
 
-<sub>line 862</sub>
+<sub>line 876</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-table"></a>
 
@@ -7599,7 +7745,7 @@ alignment, inline content in cells).
 
 *Called from:* [`nbreport.figures.table`](#nbreport-figures-table), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs)
 
-<sub>line 1010</sub>
+<sub>line 1024</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-sheet-figure"></a>
 
@@ -7613,7 +7759,7 @@ A sheet figure (an Excel/PySheet range or chart) with its caption (out of scope)
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 1052</sub>
+<sub>line 1066</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-sheet-body"></a>
 
@@ -7627,7 +7773,7 @@ The table or picture of a sheet figure, read from the bundled workbook (out of s
 
 *Called from:* [`DocxWriter.sheet_figure`](#pyreport-export-docx-writer-docxwriter-sheet-figure)
 
-<sub>line 1065</sub>
+<sub>line 1079</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-sheet-table"></a>
 
@@ -7641,7 +7787,7 @@ A range as a native Word table: values as shown, fonts, fills, alignment, border
 
 *Called from:* [`DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body)
 
-<sub>line 1116</sub>
+<sub>line 1130</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-measurement-results"></a>
 
@@ -7655,7 +7801,7 @@ PASS / FAIL in the result column (shaded), then the summary and the sign-off.
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 1225</sub>
+<sub>line 1239</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-grid"></a>
 
@@ -7670,7 +7816,7 @@ sub-caption.
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 1266</sub>
+<sub>line 1280</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-math-block"></a>
 
@@ -7685,7 +7831,7 @@ has one; a picture or the LaTeX text if it can't be converted.
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 1293</sub>
+<sub>line 1307</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-code-block"></a>
 
@@ -7700,7 +7846,7 @@ as *show* says (default: listings show code, others the profile's code_default),
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 1318</sub>
+<sub>line 1332</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-outputs"></a>
 
@@ -7715,7 +7861,7 @@ tables as Word tables, LaTeX as equations; errors are reported, not exported.
 
 *Called from:* [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block)
 
-<sub>line 1353</sub>
+<sub>line 1370</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-bibliography"></a>
 
@@ -7730,7 +7876,7 @@ cited reference, in the Bibliography style; errors for keys not in the list.
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter._csl_entries`](#pyreport-export-docx-writer-docxwriter-csl-entries)
 
-<sub>line 1398</sub>
+<sub>line 1420</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-csl-entries"></a>
 
@@ -7744,7 +7890,7 @@ Bibliography texts from a CSL style, when the profile names one (citeproc-py).
 
 *Called from:* [`DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography)
 
-<sub>line 1418</sub>
+<sub>line 1440</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-all-parts"></a>
 
@@ -7758,7 +7904,7 @@ The document body and each distinct header and footer element.
 
 *Called from:* [`DocxWriter._controls`](#pyreport-export-docx-writer-docxwriter-controls), [`DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields)
 
-<sub>line 1441</sub>
+<sub>line 1463</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-controls"></a>
 
@@ -7772,7 +7918,7 @@ Content controls (in body, headers and footers) with the given tag or title.
 
 *Called from:* [`DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields), [`DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`DocxWriter._insert_body`](#pyreport-export-docx-writer-docxwriter-insert-body)
 
-<sub>line 1456</sub>
+<sub>line 1478</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-set-control-text"></a>
 
@@ -7787,7 +7933,7 @@ inline, one paragraph per line in block controls.
 
 *Called from:* [`DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields)
 
-<sub>line 1469</sub>
+<sub>line 1491</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-control-to-list"></a>
 
@@ -7802,7 +7948,7 @@ of its own, filled by _refresh_fields.
 
 *Called from:* [`DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields)
 
-<sub>line 1508</sub>
+<sub>line 1530</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-field-paragraph"></a>
 
@@ -7816,7 +7962,7 @@ A new paragraph holding one complex field (instruction and cached text).
 
 *Called from:* [`DocxWriter._control_to_list`](#pyreport-export-docx-writer-docxwriter-control-to-list)
 
-<sub>line 1540</sub>
+<sub>line 1562</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-field-paragraph-run"></a>
 
@@ -7830,7 +7976,7 @@ Append a run holding *kids* to the paragraph.
 
 *Called from:* [`nbreport.wordtemplate._list_fields`](#nbreport-wordtemplate-list-fields), [`nbreport.vsix.install`](#nbreport-vsix-install), [`DocxWriter.numbered_label`](#pyreport-export-docx-writer-docxwriter-numbered-label), [`DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`DocxWriter.cross_ref`](#pyreport-export-docx-writer-docxwriter-cross-ref), [`DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`DocxWriter.picture_runs`](#pyreport-export-docx-writer-docxwriter-picture-runs), [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`DocxWriter.sheet_table`](#pyreport-export-docx-writer-docxwriter-sheet-table), [`DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`DocxWriter.grid`](#pyreport-export-docx-writer-docxwriter-grid), [`DocxWriter.math_block`](#pyreport-export-docx-writer-docxwriter-math-block), [`DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`DocxWriter._field_paragraph`](#pyreport-export-docx-writer-docxwriter-field-paragraph), [`DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`DocxWriter.list_block`](#pyreport-export-docx-writer-docxwriter-list-block), [`DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs), [`pyreport.export.word_pdf.convert_in_helper`](#pyreport-export-word-pdf-convert-in-helper)
 
-<sub>line 1544</sub>
+<sub>line 1566</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-fill-fields"></a>
 
@@ -7846,7 +7992,7 @@ cleared. Fields named like a list (toc ... from old profiles) become the content
 
 *Called from:* [`DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build)
 
-<sub>line 1565</sub>
+<sub>line 1587</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-set-property"></a>
 
@@ -7860,7 +8006,7 @@ Set a core property (title, author, subject ...) or a custom one.
 
 *Called from:* [`DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields)
 
-<sub>line 1614</sub>
+<sub>line 1636</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-set-custom-property"></a>
 
@@ -7875,7 +8021,7 @@ as text.
 
 *Called from:* [`DocxWriter._set_property`](#pyreport-export-docx-writer-docxwriter-set-property)
 
-<sub>line 1623</sub>
+<sub>line 1645</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-fill-revision-table"></a>
 
@@ -7890,7 +8036,7 @@ template row is copied once per entry, cells in the profile's column order.
 
 *Called from:* [`DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build)
 
-<sub>line 1655</sub>
+<sub>line 1677</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-insert-body"></a>
 
@@ -7906,7 +8052,7 @@ found).
 
 *Called from:* [`DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build)
 
-<sub>line 1711</sub>
+<sub>line 1733</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-list-block"></a>
 
@@ -7920,7 +8066,7 @@ A title (not numbered, not in the contents) and a placeholder the real TOC field
 
 *Called from:* [`DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block)
 
-<sub>line 1758</sub>
+<sub>line 1780</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-has-style"></a>
 
@@ -7934,7 +8080,7 @@ True if the template has a style with this name.
 
 *Called from:* [`DocxWriter.list_block`](#pyreport-export-docx-writer-docxwriter-list-block), [`DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs)
 
-<sub>line 1781</sub>
+<sub>line 1803</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-resolve-lists"></a>
 
@@ -7948,7 +8094,7 @@ Placeholders -> TOC fields; their shown result is the current entries (Word upda
 
 *Called from:* [`DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build)
 
-<sub>line 1789</sub>
+<sub>line 1811</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-list-paragraphs"></a>
 
@@ -7962,7 +8108,7 @@ The paragraphs of a TOC field whose shown result is the current entries.
 
 *Called from:* [`DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields)
 
-<sub>line 1805</sub>
+<sub>line 1827</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-refresh-fields"></a>
 
@@ -7976,7 +8122,7 @@ Fields already in the template: TOC fields get the current entries, DOCPROPERTY 
 
 *Called from:* [`DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build)
 
-<sub>line 1826</sub>
+<sub>line 1848</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-toc-entry"></a>
 
@@ -7990,7 +8136,7 @@ A contents line as Word will write it: "2.1  Title", "Appendix A  Raw data".
 
 *Called from:* [`DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs)
 
-<sub>line 1891</sub>
+<sub>line 1913</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-field-part"></a>
 
@@ -8004,7 +8150,7 @@ A run with one field character (begin, separate or end).
 
 *Called from:* [`DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs)
 
-<sub>line 1901</sub>
+<sub>line 1923</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-instr-run"></a>
 
@@ -8018,7 +8164,7 @@ A run with a field instruction.
 
 *Called from:* [`DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs)
 
-<sub>line 1906</sub>
+<sub>line 1928</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-update-fields-on-open"></a>
 
@@ -8033,7 +8179,7 @@ the document is opened.
 
 *Called from:* [`DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build)
 
-<sub>line 1913</sub>
+<sub>line 1935</sub>
 
 <a id="pyreport-export-docx-writer-docxwriter-build"></a>
 
@@ -8048,7 +8194,7 @@ the body inserted, the template's own fields refreshed; returns the python-docx 
 
 *Called from:* [`export_docx`](#pyreport-export-docx-writer-export-docx)
 
-<sub>line 1925</sub>
+<sub>line 1947</sub>
 
 <a id="pyreport-export-docx-writer-export-docx"></a>
 
@@ -8062,7 +8208,7 @@ Write *bundle* as DOCX to *path* through *profile*'s template; returns the expor
 
 *Called from:* [`nbreport.export.export`](#nbreport-export-export)
 
-<sub>line 1946</sub>
+<sub>line 1968</sub>
 
 <a id="mod-pyreport-export-sample-template"></a>
 
@@ -8564,7 +8710,7 @@ add(self, data: bytes, name: str='', mime: str='application/octet-stream', kind:
 
 Store *data* (once per content) and return its id; documents refer to it as asset:<id>.
 
-*Called from:* [`nbreport.figures.read_range`](#nbreport-figures-read-range), [`nbreport.convert._Converter._picture`](#nbreport-convert-converter-picture), [`nbreport.convert._Converter._grid`](#nbreport-convert-converter-grid), [`nbreport.wordtemplate._parts`](#nbreport-wordtemplate-parts), [`nbreport.testsuite.results_sheet`](#nbreport-testsuite-results-sheet), [`pyreport.model.schema._inlines`](#pyreport-model-schema-inlines), [`pyreport.model.markdown_in.assign_ids`](#pyreport-model-markdown-in-assign-ids), [`pyreport.model.markdown_out._Inline.text`](#pyreport-model-markdown-out-inline-text), [`pyreport.export.profile.inspect_template`](#pyreport-export-profile-inspect-template), [`pyreport.export.docx_writer.DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id), [`pyreport.export.docx_writer.DocxWriter.heading_style`](#pyreport-export-docx-writer-docxwriter-heading-style), [`pyreport.export.docx_writer.DocxWriter._style_numpr`](#pyreport-export-docx-writer-docxwriter-style-numpr), [`pyreport.export.docx_writer.DocxWriter.bookmark_name`](#pyreport-export-docx-writer-docxwriter-bookmark-name), [`pyreport.export.docx_writer.DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`pyreport.export.docx_writer.DocxWriter._all_parts`](#pyreport-export-docx-writer-docxwriter-all-parts), [`_load`](#pyreport-persistence-bundle-load)
+*Called from:* [`nbreport.figures.read_range`](#nbreport-figures-read-range), [`nbreport.convert._Converter._picture`](#nbreport-convert-converter-picture), [`nbreport.convert._Converter._grid`](#nbreport-convert-converter-grid), [`nbreport.convert.html_paragraphs`](#nbreport-convert-html-paragraphs), [`nbreport.convert.html_paragraphs.visit`](#nbreport-convert-html-paragraphs-visit), [`nbreport.wordtemplate._parts`](#nbreport-wordtemplate-parts), [`nbreport.testsuite.results_sheet`](#nbreport-testsuite-results-sheet), [`pyreport.model.schema._inlines`](#pyreport-model-schema-inlines), [`pyreport.model.markdown_in.assign_ids`](#pyreport-model-markdown-in-assign-ids), [`pyreport.model.markdown_out._Inline.text`](#pyreport-model-markdown-out-inline-text), [`pyreport.export.profile.inspect_template`](#pyreport-export-profile-inspect-template), [`pyreport.export.docx_writer.DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id), [`pyreport.export.docx_writer.DocxWriter.heading_style`](#pyreport-export-docx-writer-docxwriter-heading-style), [`pyreport.export.docx_writer.DocxWriter._style_numpr`](#pyreport-export-docx-writer-docxwriter-style-numpr), [`pyreport.export.docx_writer.DocxWriter.bookmark_name`](#pyreport-export-docx-writer-docxwriter-bookmark-name), [`pyreport.export.docx_writer.DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`pyreport.export.docx_writer.DocxWriter._all_parts`](#pyreport-export-docx-writer-docxwriter-all-parts), [`_load`](#pyreport-persistence-bundle-load)
 
 <sub>line 110</sub>
 
@@ -8578,7 +8724,7 @@ get(self, aid: str) -> Asset
 
 The Asset with this id (KeyError if missing).
 
-*Called from:* [`nbreport._this_notebook`](#nbreport-this-notebook), [`nbreport.figures._exported`](#nbreport-figures-exported), [`nbreport.figures.Caption.word`](#nbreport-figures-caption-word), [`nbreport.figures._show_caption`](#nbreport-figures-show-caption), [`nbreport.figures._pre_run_cell`](#nbreport-figures-pre-run-cell), [`nbreport.figures._post_run_cell`](#nbreport-figures-post-run-cell), [`nbreport.figures.FigureGrid._src`](#nbreport-figures-figuregrid-src), [`nbreport.figures.FigureGrid._repr_mimebundle_`](#nbreport-figures-figuregrid-repr-mimebundle), [`nbreport.figures.figure_grid`](#nbreport-figures-figure-grid), [`nbreport.figures.table`](#nbreport-figures-table), [`nbreport.figures.read_range`](#nbreport-figures-read-range), [`nbreport.convert.read_notebook`](#nbreport-convert-read-notebook), [`nbreport.convert.front_matter`](#nbreport-convert-front-matter), [`nbreport.convert._cell_id`](#nbreport-convert-cell-id), [`nbreport.convert._Converter._picture`](#nbreport-convert-converter-picture), [`nbreport.convert._Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`nbreport.convert._Converter._outputs`](#nbreport-convert-converter-outputs), [`nbreport.convert._Converter._measurement`](#nbreport-convert-converter-measurement), [`nbreport.convert._Converter._sheet`](#nbreport-convert-converter-sheet), [`nbreport.convert._Converter._grid`](#nbreport-convert-converter-grid), [`nbreport.convert._Converter._table`](#nbreport-convert-converter-table), [`nbreport.convert._Converter._collect_aliases`](#nbreport-convert-converter-collect-aliases), [`nbreport.convert._Converter.code_cell`](#nbreport-convert-converter-code-cell), [`nbreport.convert._Converter.convert`](#nbreport-convert-converter-convert), [`nbreport.convert._Converter._cites`](#nbreport-convert-converter-cites), [`nbreport.references.to_csl`](#nbreport-references-to-csl), [`nbreport.references.load_file`](#nbreport-references-load-file), [`nbreport.references.load`](#nbreport-references-load), [`nbreport.export.export`](#nbreport-export-export), [`nbreport.wordtemplate._revision_table`](#nbreport-wordtemplate-revision-table), [`nbreport.wordtemplate._properties`](#nbreport-wordtemplate-properties), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`nbreport.wordtemplate.make_profile`](#nbreport-wordtemplate-make-profile), [`nbreport.wordtemplate.summary`](#nbreport-wordtemplate-summary), [`nbreport.wordtemplate.summary.placed`](#nbreport-wordtemplate-summary-placed), [`nbreport.files._is_sketch`](#nbreport-files-is-sketch), [`nbreport.files.extract_attachments`](#nbreport-files-extract-attachments), [`nbreport.testsuite.area_notebook`](#nbreport-testsuite-area-notebook), [`nbreport.vsix.manifest`](#nbreport-vsix-manifest), [`nbreport.vsix.code_cli`](#nbreport-vsix-code-cli), [`nbreport.__main__.main`](#nbreport-main-main), [`pyreport.model.schema.node`](#pyreport-model-schema-node), [`pyreport.model.schema.attrs_of`](#pyreport-model-schema-attrs-of), [`pyreport.model.schema.walk`](#pyreport-model-schema-walk), [`pyreport.model.schema.validate`](#pyreport-model-schema-validate), [`pyreport.model.schema._check_keys`](#pyreport-model-schema-check-keys), [`pyreport.model.schema._check_attrs`](#pyreport-model-schema-check-attrs), [`pyreport.model.schema._block`](#pyreport-model-schema-block), [`pyreport.model.schema._inlines`](#pyreport-model-schema-inlines), [`pyreport.model.schema._clean_attrs`](#pyreport-model-schema-clean-attrs), [`pyreport.model.schema._mark_key`](#pyreport-model-schema-mark-key), [`pyreport.model.schema._norm_marks`](#pyreport-model-schema-norm-marks), [`pyreport.model.schema._same_marks`](#pyreport-model-schema-same-marks), [`pyreport.model.schema._has`](#pyreport-model-schema-has), [`pyreport.model.schema._without`](#pyreport-model-schema-without), [`pyreport.model.schema.normalize_inlines`](#pyreport-model-schema-normalize-inlines), [`pyreport.model.schema._link_attrs`](#pyreport-model-schema-link-attrs), [`pyreport.model.schema._pair_ok`](#pyreport-model-schema-pair-ok), [`pyreport.model.schema._can_be_tight`](#pyreport-model-schema-can-be-tight), [`pyreport.model.schema._must_be_tight`](#pyreport-model-schema-must-be-tight), [`pyreport.model.schema.normalize`](#pyreport-model-schema-normalize), [`pyreport.model.schema._norm_block`](#pyreport-model-schema-norm-block), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.list`](#pyreport-model-markdown-in-converter-list), [`pyreport.model.markdown_in._Converter._strip_task_marker`](#pyreport-model-markdown-in-converter-strip-task-marker), [`pyreport.model.markdown_in._Converter._caption`](#pyreport-model-markdown-in-converter-caption), [`pyreport.model.markdown_in._Converter._images_then_caption`](#pyreport-model-markdown-in-converter-images-then-caption), [`pyreport.model.markdown_in._Converter.known_directive`](#pyreport-model-markdown-in-converter-known-directive), [`pyreport.model.markdown_in._Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_in.assign_ids`](#pyreport-model-markdown-in-assign-ids), [`pyreport.model.markdown_out._Inline.close_mark`](#pyreport-model-markdown-out-inline-close-mark), [`pyreport.model.markdown_out._Inline.write`](#pyreport-model-markdown-out-inline-write), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.markdown_out._Blocks.captions`](#pyreport-model-markdown-out-blocks-captions), [`pyreport.model.markdown_out._Blocks.table`](#pyreport-model-markdown-out-blocks-table), [`pyreport.model.markdown_out._Blocks.list`](#pyreport-model-markdown-out-blocks-list), [`pyreport.model.markdown_out._Blocks._bullet`](#pyreport-model-markdown-out-blocks-bullet), [`pyreport.model.markdown_out._Blocks._delim`](#pyreport-model-markdown-out-blocks-delim), [`pyreport.model.markdown_out._strip_private`](#pyreport-model-markdown-out-strip-private), [`pyreport.model.markdown_out.to_markdown`](#pyreport-model-markdown-out-to-markdown), [`pyreport.model.document.ReportDocument.blocks_with_ids`](#pyreport-model-document-reportdocument-blocks-with-ids), [`pyreport.model.document.ReportDocument.executable_items`](#pyreport-model-document-reportdocument-executable-items), [`pyreport.model.document.ReportDocument.broken_refs`](#pyreport-model-document-reportdocument-broken-refs), [`pyreport.model.document.ReportDocument.broken_refs.ok`](#pyreport-model-document-reportdocument-broken-refs-ok), [`pyreport.model.document.ReportDocument._sources`](#pyreport-model-document-reportdocument-sources), [`pyreport.model.structure.is_appendices_marker`](#pyreport-model-structure-is-appendices-marker), [`pyreport.model.structure._caption_text`](#pyreport-model-structure-caption-text), [`pyreport.model.structure.kind_of`](#pyreport-model-structure-kind-of), [`pyreport.model.structure._walk_top`](#pyreport-model-structure-walk-top), [`pyreport.model.structure._year`](#pyreport-model-structure-year), [`pyreport.model.structure._names`](#pyreport-model-structure-names), [`pyreport.model.structure.short_author`](#pyreport-model-structure-short-author), [`pyreport.model.structure.short_reference`](#pyreport-model-structure-short-reference), [`pyreport.model.structure.reference_text`](#pyreport-model-structure-reference-text), [`pyreport.model.structure.structure`](#pyreport-model-structure-structure), [`pyreport.model.bibtex.latex_to_text`](#pyreport-model-bibtex-latex-to-text), [`pyreport.model.bibtex.latex_to_text.accent`](#pyreport-model-bibtex-latex-to-text-accent), [`pyreport.model.bibtex._value`](#pyreport-model-bibtex-value), [`pyreport.model.bibtex.to_csl`](#pyreport-model-bibtex-to-csl), [`pyreport.model.measure.roles_of`](#pyreport-model-measure-roles-of), [`pyreport.model.measure._cell_text`](#pyreport-model-measure-cell-text), [`pyreport.model.measure.header_texts`](#pyreport-model-measure-header-texts), [`pyreport.model.measure.table_values`](#pyreport-model-measure-table-values), [`pyreport.model.measure.verdict_of`](#pyreport-model-measure-verdict-of), [`pyreport.export.profile.list_field`](#pyreport-export-profile-list-field), [`pyreport.export.profile.Profile.from_dict`](#pyreport-export-profile-profile-from-dict), [`pyreport.export.profile._sdt_info`](#pyreport-export-profile-sdt-info), [`pyreport.export.profile.inspect_template`](#pyreport-export-profile-inspect-template), [`pyreport.export.profile.suggest_profile`](#pyreport-export-profile-suggest-profile), [`pyreport.export.docx_writer._mml2omml`](#pyreport-export-docx-writer-mml2omml), [`pyreport.export.docx_writer._fences`](#pyreport-export-docx-writer-fences), [`pyreport.export.docx_writer.DocxWriter.__init__`](#pyreport-export-docx-writer-docxwriter-init), [`pyreport.export.docx_writer.DocxWriter.__init__.field_value`](#pyreport-export-docx-writer-docxwriter-init-field-value), [`pyreport.export.docx_writer.DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id), [`pyreport.export.docx_writer.DocxWriter.heading_style`](#pyreport-export-docx-writer-docxwriter-heading-style), [`pyreport.export.docx_writer.DocxWriter._create_bibliography_style`](#pyreport-export-docx-writer-docxwriter-create-bibliography-style), [`pyreport.export.docx_writer.DocxWriter._abstract_of`](#pyreport-export-docx-writer-docxwriter-abstract-of), [`pyreport.export.docx_writer.DocxWriter._heading_ilvl`](#pyreport-export-docx-writer-docxwriter-heading-ilvl), [`pyreport.export.docx_writer.DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id), [`pyreport.export.docx_writer.DocxWriter.numbered_label`](#pyreport-export-docx-writer-docxwriter-numbered-label), [`pyreport.export.docx_writer.DocxWriter.next_caption`](#pyreport-export-docx-writer-docxwriter-next-caption), [`pyreport.export.docx_writer.DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`pyreport.export.docx_writer.DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`pyreport.export.docx_writer.DocxWriter.field_text`](#pyreport-export-docx-writer-docxwriter-field-text), [`pyreport.export.docx_writer.DocxWriter.citation_text`](#pyreport-export-docx-writer-docxwriter-citation-text), [`pyreport.export.docx_writer.DocxWriter.cross_ref`](#pyreport-export-docx-writer-docxwriter-cross-ref), [`pyreport.export.docx_writer.DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`pyreport.export.docx_writer.DocxWriter.picture_runs`](#pyreport-export-docx-writer-docxwriter-picture-runs), [`pyreport.export.docx_writer.DocxWriter._num_id`](#pyreport-export-docx-writer-docxwriter-num-id), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`pyreport.export.docx_writer.DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`pyreport.export.docx_writer.DocxWriter.sheet_figure`](#pyreport-export-docx-writer-docxwriter-sheet-figure), [`pyreport.export.docx_writer.DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`pyreport.export.docx_writer.DocxWriter.sheet_table`](#pyreport-export-docx-writer-docxwriter-sheet-table), [`pyreport.export.docx_writer.DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`pyreport.export.docx_writer.DocxWriter.grid`](#pyreport-export-docx-writer-docxwriter-grid), [`pyreport.export.docx_writer.DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.export.docx_writer.DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`pyreport.export.docx_writer.DocxWriter._controls`](#pyreport-export-docx-writer-docxwriter-controls), [`pyreport.export.docx_writer.DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`pyreport.export.docx_writer.DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields), [`pyreport.export.docx_writer.DocxWriter._set_custom_property`](#pyreport-export-docx-writer-docxwriter-set-custom-property), [`pyreport.export.docx_writer.DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`pyreport.export.docx_writer.DocxWriter._insert_body`](#pyreport-export-docx-writer-docxwriter-insert-body), [`pyreport.export.docx_writer.DocxWriter.list_block`](#pyreport-export-docx-writer-docxwriter-list-block), [`pyreport.export.docx_writer.DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`pyreport.export.docx_writer.DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.export.docx_writer.DocxWriter._toc_entry`](#pyreport-export-docx-writer-docxwriter-toc-entry), [`pyreport.export.docx_writer.DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build), [`pyreport.export.helper.environment`](#pyreport-export-helper-environment), [`build_members`](#pyreport-persistence-bundle-build-members), [`_load`](#pyreport-persistence-bundle-load), [`_load_outputs`](#pyreport-persistence-bundle-load-outputs), [`pyreport.pictures.normalize_layer`](#pyreport-pictures-normalize-layer), [`pyreport.pictures.is_empty`](#pyreport-pictures-is-empty), [`pyreport.pictures.next_marker`](#pyreport-pictures-next-marker), [`pyreport.pictures.offscreen_fonts`](#pyreport-pictures-offscreen-fonts), [`pyreport.pictures.draw_shapes`](#pyreport-pictures-draw-shapes), [`pyreport.pictures.composite`](#pyreport-pictures-composite), [`pyreport.pictures.Compositor.picture`](#pyreport-pictures-compositor-picture), [`pyreport.pictures.Compositor.version`](#pyreport-pictures-compositor-version)
+*Called from:* [`nbreport._this_notebook`](#nbreport-this-notebook), [`nbreport.figures._exported`](#nbreport-figures-exported), [`nbreport.figures.Caption.word`](#nbreport-figures-caption-word), [`nbreport.figures._show_caption`](#nbreport-figures-show-caption), [`nbreport.figures._pre_run_cell`](#nbreport-figures-pre-run-cell), [`nbreport.figures._post_run_cell`](#nbreport-figures-post-run-cell), [`nbreport.figures.FigureGrid._src`](#nbreport-figures-figuregrid-src), [`nbreport.figures.FigureGrid._repr_mimebundle_`](#nbreport-figures-figuregrid-repr-mimebundle), [`nbreport.figures.figure_grid`](#nbreport-figures-figure-grid), [`nbreport.figures.table`](#nbreport-figures-table), [`nbreport.figures.read_range`](#nbreport-figures-read-range), [`nbreport.convert.read_notebook`](#nbreport-convert-read-notebook), [`nbreport.convert.front_matter`](#nbreport-convert-front-matter), [`nbreport.convert._cell_id`](#nbreport-convert-cell-id), [`nbreport.convert._Converter._picture`](#nbreport-convert-converter-picture), [`nbreport.convert._Converter.markdown_cell`](#nbreport-convert-converter-markdown-cell), [`nbreport.convert._Converter._outputs`](#nbreport-convert-converter-outputs), [`nbreport.convert._Converter._measurement`](#nbreport-convert-converter-measurement), [`nbreport.convert._Converter._sheet`](#nbreport-convert-converter-sheet), [`nbreport.convert._Converter._grid`](#nbreport-convert-converter-grid), [`nbreport.convert._Converter._table`](#nbreport-convert-converter-table), [`nbreport.convert._Converter._collect_aliases`](#nbreport-convert-converter-collect-aliases), [`nbreport.convert._Converter.code_cell`](#nbreport-convert-converter-code-cell), [`nbreport.convert._Converter.convert`](#nbreport-convert-converter-convert), [`nbreport.convert._Converter._cites`](#nbreport-convert-converter-cites), [`nbreport.convert.html_paragraphs`](#nbreport-convert-html-paragraphs), [`nbreport.convert.html_paragraphs.visit`](#nbreport-convert-html-paragraphs-visit), [`nbreport.convert.html_output`](#nbreport-convert-html-output), [`nbreport.references.to_csl`](#nbreport-references-to-csl), [`nbreport.references.load_file`](#nbreport-references-load-file), [`nbreport.references.load`](#nbreport-references-load), [`nbreport.export.numbering_of`](#nbreport-export-numbering-of), [`nbreport.export.export`](#nbreport-export-export), [`nbreport.wordtemplate._revision_table`](#nbreport-wordtemplate-revision-table), [`nbreport.wordtemplate._properties`](#nbreport-wordtemplate-properties), [`nbreport.wordtemplate._body_place`](#nbreport-wordtemplate-body-place), [`nbreport.wordtemplate.make_profile`](#nbreport-wordtemplate-make-profile), [`nbreport.wordtemplate.summary`](#nbreport-wordtemplate-summary), [`nbreport.wordtemplate.summary.placed`](#nbreport-wordtemplate-summary-placed), [`nbreport.files._is_sketch`](#nbreport-files-is-sketch), [`nbreport.files.extract_attachments`](#nbreport-files-extract-attachments), [`nbreport.testsuite.area_notebook`](#nbreport-testsuite-area-notebook), [`nbreport.vsix.manifest`](#nbreport-vsix-manifest), [`nbreport.vsix.code_cli`](#nbreport-vsix-code-cli), [`nbreport.__main__.main`](#nbreport-main-main), [`pyreport.model.schema.node`](#pyreport-model-schema-node), [`pyreport.model.schema.attrs_of`](#pyreport-model-schema-attrs-of), [`pyreport.model.schema.walk`](#pyreport-model-schema-walk), [`pyreport.model.schema.validate`](#pyreport-model-schema-validate), [`pyreport.model.schema._check_keys`](#pyreport-model-schema-check-keys), [`pyreport.model.schema._check_attrs`](#pyreport-model-schema-check-attrs), [`pyreport.model.schema._block`](#pyreport-model-schema-block), [`pyreport.model.schema._inlines`](#pyreport-model-schema-inlines), [`pyreport.model.schema._clean_attrs`](#pyreport-model-schema-clean-attrs), [`pyreport.model.schema._mark_key`](#pyreport-model-schema-mark-key), [`pyreport.model.schema._norm_marks`](#pyreport-model-schema-norm-marks), [`pyreport.model.schema._same_marks`](#pyreport-model-schema-same-marks), [`pyreport.model.schema._has`](#pyreport-model-schema-has), [`pyreport.model.schema._without`](#pyreport-model-schema-without), [`pyreport.model.schema.normalize_inlines`](#pyreport-model-schema-normalize-inlines), [`pyreport.model.schema._link_attrs`](#pyreport-model-schema-link-attrs), [`pyreport.model.schema._pair_ok`](#pyreport-model-schema-pair-ok), [`pyreport.model.schema._can_be_tight`](#pyreport-model-schema-can-be-tight), [`pyreport.model.schema._must_be_tight`](#pyreport-model-schema-must-be-tight), [`pyreport.model.schema.normalize`](#pyreport-model-schema-normalize), [`pyreport.model.schema._norm_block`](#pyreport-model-schema-norm-block), [`pyreport.model.markdown_in._Converter.block`](#pyreport-model-markdown-in-converter-block), [`pyreport.model.markdown_in._Converter.list`](#pyreport-model-markdown-in-converter-list), [`pyreport.model.markdown_in._Converter._strip_task_marker`](#pyreport-model-markdown-in-converter-strip-task-marker), [`pyreport.model.markdown_in._Converter._caption`](#pyreport-model-markdown-in-converter-caption), [`pyreport.model.markdown_in._Converter._images_then_caption`](#pyreport-model-markdown-in-converter-images-then-caption), [`pyreport.model.markdown_in._Converter.known_directive`](#pyreport-model-markdown-in-converter-known-directive), [`pyreport.model.markdown_in._Converter.inlines`](#pyreport-model-markdown-in-converter-inlines), [`pyreport.model.markdown_in.assign_ids`](#pyreport-model-markdown-in-assign-ids), [`pyreport.model.markdown_in._image_widths`](#pyreport-model-markdown-in-image-widths), [`pyreport.model.markdown_in.caption_inlines`](#pyreport-model-markdown-in-caption-inlines), [`pyreport.model.markdown_out._Inline.close_mark`](#pyreport-model-markdown-out-inline-close-mark), [`pyreport.model.markdown_out._Inline.write`](#pyreport-model-markdown-out-inline-write), [`pyreport.model.markdown_out._Inline.node`](#pyreport-model-markdown-out-inline-node), [`pyreport.model.markdown_out._Blocks.block`](#pyreport-model-markdown-out-blocks-block), [`pyreport.model.markdown_out._Blocks.captions`](#pyreport-model-markdown-out-blocks-captions), [`pyreport.model.markdown_out._Blocks.table`](#pyreport-model-markdown-out-blocks-table), [`pyreport.model.markdown_out._Blocks.list`](#pyreport-model-markdown-out-blocks-list), [`pyreport.model.markdown_out._Blocks._bullet`](#pyreport-model-markdown-out-blocks-bullet), [`pyreport.model.markdown_out._Blocks._delim`](#pyreport-model-markdown-out-blocks-delim), [`pyreport.model.markdown_out._strip_private`](#pyreport-model-markdown-out-strip-private), [`pyreport.model.markdown_out.to_markdown`](#pyreport-model-markdown-out-to-markdown), [`pyreport.model.document.ReportDocument.blocks_with_ids`](#pyreport-model-document-reportdocument-blocks-with-ids), [`pyreport.model.document.ReportDocument.executable_items`](#pyreport-model-document-reportdocument-executable-items), [`pyreport.model.document.ReportDocument.broken_refs`](#pyreport-model-document-reportdocument-broken-refs), [`pyreport.model.document.ReportDocument.broken_refs.ok`](#pyreport-model-document-reportdocument-broken-refs-ok), [`pyreport.model.document.ReportDocument._sources`](#pyreport-model-document-reportdocument-sources), [`pyreport.model.structure.is_appendices_marker`](#pyreport-model-structure-is-appendices-marker), [`pyreport.model.structure._caption_text`](#pyreport-model-structure-caption-text), [`pyreport.model.structure.kind_of`](#pyreport-model-structure-kind-of), [`pyreport.model.structure._walk_top`](#pyreport-model-structure-walk-top), [`pyreport.model.structure._year`](#pyreport-model-structure-year), [`pyreport.model.structure._names`](#pyreport-model-structure-names), [`pyreport.model.structure.short_author`](#pyreport-model-structure-short-author), [`pyreport.model.structure.short_reference`](#pyreport-model-structure-short-reference), [`pyreport.model.structure.reference_text`](#pyreport-model-structure-reference-text), [`pyreport.model.structure.structure`](#pyreport-model-structure-structure), [`pyreport.model.bibtex.latex_to_text`](#pyreport-model-bibtex-latex-to-text), [`pyreport.model.bibtex.latex_to_text.accent`](#pyreport-model-bibtex-latex-to-text-accent), [`pyreport.model.bibtex._value`](#pyreport-model-bibtex-value), [`pyreport.model.bibtex.to_csl`](#pyreport-model-bibtex-to-csl), [`pyreport.model.measure.roles_of`](#pyreport-model-measure-roles-of), [`pyreport.model.measure._cell_text`](#pyreport-model-measure-cell-text), [`pyreport.model.measure.header_texts`](#pyreport-model-measure-header-texts), [`pyreport.model.measure.table_values`](#pyreport-model-measure-table-values), [`pyreport.model.measure.verdict_of`](#pyreport-model-measure-verdict-of), [`pyreport.export.profile.list_field`](#pyreport-export-profile-list-field), [`pyreport.export.profile.Profile.from_dict`](#pyreport-export-profile-profile-from-dict), [`pyreport.export.profile._sdt_info`](#pyreport-export-profile-sdt-info), [`pyreport.export.profile.inspect_template`](#pyreport-export-profile-inspect-template), [`pyreport.export.profile.suggest_profile`](#pyreport-export-profile-suggest-profile), [`pyreport.export.docx_writer._mml2omml`](#pyreport-export-docx-writer-mml2omml), [`pyreport.export.docx_writer._fences`](#pyreport-export-docx-writer-fences), [`pyreport.export.docx_writer.DocxWriter.__init__`](#pyreport-export-docx-writer-docxwriter-init), [`pyreport.export.docx_writer.DocxWriter.__init__.field_value`](#pyreport-export-docx-writer-docxwriter-init-field-value), [`pyreport.export.docx_writer.DocxWriter.style_id`](#pyreport-export-docx-writer-docxwriter-style-id), [`pyreport.export.docx_writer.DocxWriter.heading_style`](#pyreport-export-docx-writer-docxwriter-heading-style), [`pyreport.export.docx_writer.DocxWriter._create_bibliography_style`](#pyreport-export-docx-writer-docxwriter-create-bibliography-style), [`pyreport.export.docx_writer.DocxWriter._abstract_of`](#pyreport-export-docx-writer-docxwriter-abstract-of), [`pyreport.export.docx_writer.DocxWriter._heading_ilvl`](#pyreport-export-docx-writer-docxwriter-heading-ilvl), [`pyreport.export.docx_writer.DocxWriter.appendix_num_id`](#pyreport-export-docx-writer-docxwriter-appendix-num-id), [`pyreport.export.docx_writer.DocxWriter.numbered_label`](#pyreport-export-docx-writer-docxwriter-numbered-label), [`pyreport.export.docx_writer.DocxWriter.next_caption`](#pyreport-export-docx-writer-docxwriter-next-caption), [`pyreport.export.docx_writer.DocxWriter.caption_para`](#pyreport-export-docx-writer-docxwriter-caption-para), [`pyreport.export.docx_writer.DocxWriter.inlines`](#pyreport-export-docx-writer-docxwriter-inlines), [`pyreport.export.docx_writer.DocxWriter.field_text`](#pyreport-export-docx-writer-docxwriter-field-text), [`pyreport.export.docx_writer.DocxWriter.citation_text`](#pyreport-export-docx-writer-docxwriter-citation-text), [`pyreport.export.docx_writer.DocxWriter.cross_ref`](#pyreport-export-docx-writer-docxwriter-cross-ref), [`pyreport.export.docx_writer.DocxWriter._resolve_refs`](#pyreport-export-docx-writer-docxwriter-resolve-refs), [`pyreport.export.docx_writer.DocxWriter.picture_runs`](#pyreport-export-docx-writer-docxwriter-picture-runs), [`pyreport.export.docx_writer.DocxWriter._num_id`](#pyreport-export-docx-writer-docxwriter-num-id), [`pyreport.export.docx_writer.DocxWriter.block`](#pyreport-export-docx-writer-docxwriter-block), [`pyreport.export.docx_writer.DocxWriter.table`](#pyreport-export-docx-writer-docxwriter-table), [`pyreport.export.docx_writer.DocxWriter.sheet_figure`](#pyreport-export-docx-writer-docxwriter-sheet-figure), [`pyreport.export.docx_writer.DocxWriter.sheet_body`](#pyreport-export-docx-writer-docxwriter-sheet-body), [`pyreport.export.docx_writer.DocxWriter.sheet_table`](#pyreport-export-docx-writer-docxwriter-sheet-table), [`pyreport.export.docx_writer.DocxWriter.measurement_results`](#pyreport-export-docx-writer-docxwriter-measurement-results), [`pyreport.export.docx_writer.DocxWriter.grid`](#pyreport-export-docx-writer-docxwriter-grid), [`pyreport.export.docx_writer.DocxWriter.code_block`](#pyreport-export-docx-writer-docxwriter-code-block), [`pyreport.export.docx_writer.DocxWriter.outputs`](#pyreport-export-docx-writer-docxwriter-outputs), [`pyreport.export.docx_writer.DocxWriter.bibliography`](#pyreport-export-docx-writer-docxwriter-bibliography), [`pyreport.export.docx_writer.DocxWriter._controls`](#pyreport-export-docx-writer-docxwriter-controls), [`pyreport.export.docx_writer.DocxWriter._set_control_text`](#pyreport-export-docx-writer-docxwriter-set-control-text), [`pyreport.export.docx_writer.DocxWriter.fill_fields`](#pyreport-export-docx-writer-docxwriter-fill-fields), [`pyreport.export.docx_writer.DocxWriter._set_custom_property`](#pyreport-export-docx-writer-docxwriter-set-custom-property), [`pyreport.export.docx_writer.DocxWriter.fill_revision_table`](#pyreport-export-docx-writer-docxwriter-fill-revision-table), [`pyreport.export.docx_writer.DocxWriter._insert_body`](#pyreport-export-docx-writer-docxwriter-insert-body), [`pyreport.export.docx_writer.DocxWriter.list_block`](#pyreport-export-docx-writer-docxwriter-list-block), [`pyreport.export.docx_writer.DocxWriter._resolve_lists`](#pyreport-export-docx-writer-docxwriter-resolve-lists), [`pyreport.export.docx_writer.DocxWriter._list_paragraphs`](#pyreport-export-docx-writer-docxwriter-list-paragraphs), [`pyreport.export.docx_writer.DocxWriter._refresh_fields`](#pyreport-export-docx-writer-docxwriter-refresh-fields), [`pyreport.export.docx_writer.DocxWriter._toc_entry`](#pyreport-export-docx-writer-docxwriter-toc-entry), [`pyreport.export.docx_writer.DocxWriter.build`](#pyreport-export-docx-writer-docxwriter-build), [`pyreport.export.helper.environment`](#pyreport-export-helper-environment), [`build_members`](#pyreport-persistence-bundle-build-members), [`_load`](#pyreport-persistence-bundle-load), [`_load_outputs`](#pyreport-persistence-bundle-load-outputs), [`pyreport.pictures.normalize_layer`](#pyreport-pictures-normalize-layer), [`pyreport.pictures.is_empty`](#pyreport-pictures-is-empty), [`pyreport.pictures.next_marker`](#pyreport-pictures-next-marker), [`pyreport.pictures.offscreen_fonts`](#pyreport-pictures-offscreen-fonts), [`pyreport.pictures.draw_shapes`](#pyreport-pictures-draw-shapes), [`pyreport.pictures.composite`](#pyreport-pictures-composite), [`pyreport.pictures.Compositor.picture`](#pyreport-pictures-compositor-picture), [`pyreport.pictures.Compositor.version`](#pyreport-pictures-compositor-version)
 
 <sub>line 118</sub>
 
@@ -9222,6 +9368,7 @@ Citations [@key] / @key (not sec:/fig:/… labels) are numbered [1], [2] … in 
 | [`isTable`](#numbering-js-istable) | True if a paragraph is a pipe table (header row and a ---\|--- rule). |
 | [`specialOutputs`](#numbering-js-specialoutputs) | nbreport's own outputs of a code cell (measurement table, sheet, grid, table), recognised by their MIME types; captions shown in the notebook are skipped. Each becomes a numbered block like in the export. |
 | [`hasPlainOutput`](#numbering-js-hasplainoutput) | True if a code cell has an ordinary output (a plot, text, a DataFrame), which makes the cell a figure/table when it has a label. |
+| [`formatText`](#numbering-js-formattext) | A caption format ("Fig. {n}", "Figure {chapter}-{n}") with the number and the chapter filled in. |
 | [`kindFromLabel`](#numbering-js-kindfromlabel) | The kind a label numbers ("fig", "tbl", "eq", "code"), or null for section labels and non-labels. |
 | [`computeNumbers`](#numbering-js-computenumbers) | Number a notebook the way the Word export does (pyreport.model.structure). *cells*: [{kind: "markdown"\|"code", source, outputs: [{data: {mime: value}}], tags?}]. |
 | [`chapter`](#numbering-js-chapter) | The current chapter number as text (the appendix letter after ::: appendices). |
@@ -9347,6 +9494,18 @@ it has a label.
 
 <sub>line 159</sub>
 
+<a id="numbering-js-formattext"></a>
+
+#### `formatText`
+
+```js
+formatText(fmt, n, chapter)
+```
+
+A caption format ("Fig. {n}", "Figure {chapter}-{n}") with the number and the chapter filled in.
+
+<sub>line 164</sub>
+
 <a id="numbering-js-kindfromlabel"></a>
 
 #### `kindFromLabel`
@@ -9357,14 +9516,14 @@ kindFromLabel(label)
 
 The kind a label numbers ("fig", "tbl", "eq", "code"), or null for section labels and non-labels.
 
-<sub>line 164</sub>
+<sub>line 169</sub>
 
 <a id="numbering-js-computenumbers"></a>
 
 #### `computeNumbers`
 
 ```js
-computeNumbers(cells)
+computeNumbers(cells, numbering)
 ```
 
 Number a notebook the way the Word export does (pyreport.model.structure). *cells*: [{kind: "markdown"|"code",
@@ -9374,10 +9533,12 @@ Returns {labels: {label: {text, number, kind, kindName, caption, cell}}, cells: 
 citations: {key: number in order of first use}, lists: {toc: [{level, number, text, appendix, label}],
 fig: [{text, label}], tbl: [...], code: [...]}}. Headings, appendices (::: appendices), figures, tables,
 equations and listings are numbered; a "References" heading is counted where the export adds one.
+*numbering* (from the report's template profile, as `python -m nbreport references --json` gives it):
+{formats: {fig: "Fig. {n}", ...}, chapters: true for "Figure 2.1"}; the default words without it.
 
 *Called from:* [`extension.js.activate`](#extension-js-activate), [`extension.js.update`](#extension-js-update)
 
-<sub>line 179</sub>
+<sub>line 186</sub>
 
 <a id="numbering-js-chapter"></a>
 
@@ -9389,7 +9550,7 @@ chapter()
 
 The current chapter number as text (the appendix letter after ::: appendices).
 
-<sub>line 186</sub>
+<sub>line 195</sub>
 
 <a id="numbering-js-heading1"></a>
 
@@ -9402,7 +9563,7 @@ heading1(title)
 Count a level-1 heading the export adds itself ("References" before an automatic reference list) and put it
 in the contents.
 
-<sub>line 195</sub>
+<sub>line 204</sub>
 
 <a id="numbering-js-number"></a>
 
@@ -9415,7 +9576,7 @@ number(kind, label, caption, index)
 Give the next number of *kind* to a block: records "Figure 3" for its label, the cell it is in, and its
 entry in the list of figures/tables.
 
-<sub>line 205</sub>
+<sub>line 215</sub>
 
 <a id="numbering-js-subfigures"></a>
 
@@ -9427,7 +9588,7 @@ subFigures(label, spec, numbered, index)
 
 the pictures of a grid: fig:x.a -> "Figure 3a", and their own labels
 
-<sub>line 217</sub>
+<sub>line 227</sub>
 
 <a id="numbering-js-findcitations"></a>
 
@@ -9439,7 +9600,7 @@ findCitations(text)
 
 Citation keys in markdown text, in order: [@a; @b, p. 4] and @a (not labels, not e-mail addresses).
 
-<sub>line 313</sub>
+<sub>line 333</sub>
 
 <a id="numbering-js-findcitationspans"></a>
 
@@ -9453,7 +9614,7 @@ findCitationSpans(text)
 
 *Called from:* [`extension.js.update`](#extension-js-update)
 
-<sub>line 318</sub>
+<sub>line 338</sub>
 
 <a id="numbering-js-keyat"></a>
 
@@ -9467,7 +9628,7 @@ The citation key at the start of *s* (trailing . : - removed), or null.
 
 *Called from:* [`renderer.js.cite`](#renderer-js-cite), [`renderer.js.citeGroup`](#renderer-js-citegroup)
 
-<sub>line 324</sub>
+<sub>line 344</sub>
 
 <a id="numbering-js-findrefs"></a>
 
@@ -9482,7 +9643,7 @@ Code spans and fenced code are skipped; "@fig:x." does not take the full stop.
 
 *Called from:* [`extension.js.update`](#extension-js-update)
 
-<sub>line 357</sub>
+<sub>line 377</sub>
 
 <a id="numbering-js-reftext"></a>
 
@@ -9494,7 +9655,7 @@ refText(info, form)
 
 What a reference shows: "Figure 1", "1" (number form), "Figure 1 (page)".
 
-<sub>line 375</sub>
+<sub>line 395</sub>
 
 <a id="mod-extension-js"></a>
 
@@ -9522,6 +9683,7 @@ file changes.
 | [`frontText`](#extension-js-fronttext) | The front matter: the raw cell at the top that starts with "---" (as typed, maybe unsaved). |
 | [`activate`](#extension-js-activate) | Called by VS Code when a notebook opens: creates the renderer messaging channel, the diagnostics collection, the reference-file watcher, the @ completion provider and the cell status bar provider, and subscribes to notebook open/change/close/save events. Every change re-numbers the notebook (update), debounced by later(). |
 | [`isReport`](#extension-js-isreport) | True for Jupyter notebooks (every .ipynb is treated as a report). |
+| [`numberingOf`](#extension-js-numberingof) | The caption words and chapter numbering of the report's template profile (read with the reference list). |
 | [`loadReferences`](#extension-js-loadreferences) | Read the reference list with Python (again if *force* or the front matter changed). |
 | [`update`](#extension-js-update) | Re-number a notebook and push the result everywhere: computeNumbers() on its cells; labels, citations (numbered, checked against the reference list), the bibliography and the lists are sent to the renderer of each editor showing it; warnings for references to labels that don't exist and citations not in the list; problems with the reference list on the front matter; the status bar is refreshed. |
 | [`referenceFileChanged`](#extension-js-referencefilechanged) | A reference file changed: read the lists of the reports that use it (or sit next to it) again. |
@@ -9584,6 +9746,20 @@ True for Jupyter notebooks (every .ipynb is treated as a report).
 
 <sub>line 78</sub>
 
+<a id="extension-js-numberingof"></a>
+
+#### `numberingOf`
+
+```js
+numberingOf(notebook)
+```
+
+The caption words and chapter numbering of the report's template profile (read with the reference list).
+
+*Called from:* [`activate`](#extension-js-activate), [`update`](#extension-js-update)
+
+<sub>line 81</sub>
+
 <a id="extension-js-loadreferences"></a>
 
 #### `loadReferences`
@@ -9596,7 +9772,7 @@ Read the reference list with Python (again if *force* or the front matter change
 
 *Called from:* [`update`](#extension-js-update), [`referenceFileChanged`](#extension-js-referencefilechanged)
 
-<sub>line 81</sub>
+<sub>line 84</sub>
 
 <a id="extension-js-update"></a>
 
@@ -9613,7 +9789,7 @@ problems with the reference list on the front matter; the status bar is refreshe
 
 *Called from:* [`activate`](#extension-js-activate), [`loadReferences`](#extension-js-loadreferences), [`later`](#extension-js-later)
 
-<sub>line 133</sub>
+<sub>line 137</sub>
 
 <a id="extension-js-referencefilechanged"></a>
 
@@ -9627,7 +9803,7 @@ A reference file changed: read the lists of the reports that use it (or sit next
 
 *Called from:* [`activate`](#extension-js-activate)
 
-<sub>line 199</sub>
+<sub>line 203</sub>
 
 <a id="extension-js-later"></a>
 
@@ -9641,7 +9817,7 @@ Update a notebook 250 ms after the last change (typing doesn't re-number on ever
 
 *Called from:* [`activate`](#extension-js-activate)
 
-<sub>line 213</sub>
+<sub>line 217</sub>
 
 <a id="extension-js-deactivate"></a>
 
@@ -9653,7 +9829,7 @@ deactivate()
 
 Called by VS Code when the extension stops; nothing to clean up (subscriptions are disposed by VS Code).
 
-<sub>line 303</sub>
+<sub>line 307</sub>
 
 <a id="mod-renderer-js"></a>
 

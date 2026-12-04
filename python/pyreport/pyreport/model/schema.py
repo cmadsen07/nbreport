@@ -79,7 +79,7 @@ BLOCKS: Dict[str, Dict[str, Any]] = {
 INLINES: Dict[str, Dict[str, Any]] = {
     "text": {},
     "hardBreak": {},
-    "image": {"src": "", "alt": "", "title": None},
+    "image": {"src": "", "alt": "", "title": None, "width": None},
     "mathInline": {"latex": ""},
     "citation": {"items": [], "inText": False},
     "crossRef": {"target": "", "form": "default"},
@@ -393,6 +393,7 @@ def _inlines(content: List[Node], parent: str) -> None:
                     raise SchemaError("image source %r is not allowed" % a["src"])
                 _str(a["alt"], "image.alt")
                 _str(a["title"], "image.title", True)
+                _str(a["width"], "image.width", True)
             elif t == "mathInline":
                 _str(a["latex"], "math")
                 if not inline_math_ok(a["latex"]):

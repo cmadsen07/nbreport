@@ -149,4 +149,23 @@ test("directive fences like the export: more colons, indent, right after text", 
   assert.strictEqual(r2.labels["sec:more"].text, "Appendix A");
 });
 
+test("the template profile's caption words and chapter numbers", () => {
+  const cells = [md("# One"), md("![A.](a.png){#fig:a}"), md("# Two {#sec:two}\n\n![B.](b.png){#fig:b}"),
+                 md("::: appendices\n:::\n\n# Data\n\n![C.](c.png){#fig:c}")];
+  const plain = computeNumbers(cells);
+  assert.deepStrictEqual(["fig:a", "fig:b", "fig:c"].map((l) => plain.labels[l].text), ["Figure 1", "Figure 2", "Figure 3"]);
+  const r = computeNumbers(cells, { formats: { fig: "Fig. {n}", sec: "Chapter {n}" }, chapters: true });
+  assert.deepStrictEqual(["fig:a", "fig:b", "fig:c"].map((l) => r.labels[l].text), ["Fig. 1.1", "Fig. 2.1", "Fig. A.1"]);
+  assert.strictEqual(r.labels["fig:b"].number, "2.1");
+  assert.strictEqual(r.labels["sec:two"].text, "Chapter 2");
+  assert.deepStrictEqual(r.lists.fig.map((e) => e.text), ["Fig. 1.1: A.", "Fig. 2.1: B.", "Fig. A.1: C."]);
+});
+
+test("a citation in a code cell's caption is numbered where the caption is", () => {
+  const png = [{ data: { "image/png": "x" } }];
+  const r = computeNumbers([md("See [@b]."), code("#| label: fig:p\n#| caption: As in [@a] and @fig:p.\nplot()", png),
+                            code("#| caption: Not exported [@c].\nx", []), md("Also [@a].")]);
+  assert.deepStrictEqual(r.citations, { b: "1", a: "2" });
+});
+
 console.log("%d tests passed", passed);

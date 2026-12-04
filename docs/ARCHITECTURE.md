@@ -404,7 +404,7 @@ Three JavaScript files, in `python/nbreport/vscode-extension/` (shipped as `.js.
 
 | File | Runs in | Does |
 |---|---|---|
-| `numbering.js` | (a library, no VS Code inside) | the numbering rules: `computeNumbers(cells)`; also `findRefs`, `findCitationSpans` for warnings |
+| `numbering.js` | (a library, no VS Code inside) | the numbering rules: `computeNumbers(cells, numbering)`; also `findRefs`, `findCitationSpans` for warnings |
 | `extension.js` | the extension host (Node.js) | watches notebooks, numbers them, sends the numbers, warnings, `@` completion, status bar |
 | `renderer.js` | the notebook view (a browser) | extends VS Code's Markdown renderer: `@fig:x`, captions, citations, lists, directives |
 
@@ -413,7 +413,7 @@ Three JavaScript files, in `python/nbreport/vscode-extension/` (shipped as `.js.
 1. VS Code fires `onDidChangeNotebookDocument`. `later()` waits 250 ms for more typing, then calls `update(notebook)`.
 2. `update`:
    - `cellsOf` turns the cells into plain data: kind, source, tags, and outputs with nbreport's MIME data parsed;
-   - `computeNumbers(cells)` returns the labels, citations and lists;
+   - `computeNumbers(cells, numbering)` returns the labels, citations and lists (`numbering`: the profile's caption words and chapter numbering, read with the reference list);
    - the citations are matched with the reference list (`refLists`, below);
    - `messaging.postMessage({type: "numbers", …})` is sent to every editor showing the notebook;
    - diagnostics are set for references to labels that don't exist and for citations not in the list;
@@ -469,7 +469,7 @@ Some rules are implemented in both Python (the export) and JavaScript (the live 
 |---|---|---|
 | What a label is (`fig:x` …) | `model.attrs.is_label`, `valid_id` | `numbering.js isLabel` |
 | Numbering of headings, appendices, figures, tables, equations, listings | `model.structure.structure` | `numbering.js computeNumbers` |
-| Caption words ("Figure {n}") | `structure.DEFAULT_FORMATS` (+ profile `numbering`) | `numbering.js FORMATS` (defaults only) |
+| Caption words ("Figure {n}") | `structure.DEFAULT_FORMATS` (+ profile `numbering`) | `numbering.js FORMATS`, replaced by the profile's words from `references --json` (`numbering`) |
 | Which code cells are figures/tables | `convert._Converter.code_cell`, `_outputs` | `numbering.js specialOutputs`, `hasPlainOutput` |
 | `Table: caption` next to a table | `convert._table_captions`, `markdown_in` | `numbering.js markdownBlocks`, `renderer.js nbr_table_captions` |
 | Citations: syntax and numbering by first use | `markdown_in.rule_citation_group`, `rule_bare_ref`; `structure` | `numbering.js findCitations`; `renderer.js cite`, `citeGroup` |
@@ -478,7 +478,7 @@ Some rules are implemented in both Python (the export) and JavaScript (the live 
 | Cell option lines `#|` | `convert.cell_options` | `numbering.js` option parsing |
 | Placeholder names meaning lists (`toc` …) | `export.profile.LIST_FIELDS` | (not in JS) |
 
-A known difference: a profile's own caption formats (e.g. "Fig. {n}") apply in Word, but the live view always uses the default words.
+A profile's own caption formats (e.g. "Fig. {n}") and chapter numbers ("Figure 2.1") apply in the live view too: `references --json` returns them as `numbering` (`export.numbering_of`, the profile the export would use), and `extension.js` passes them to `computeNumbers(cells, numbering)`. Until Python has answered, or when the profile can't be found, the live view uses the default words.
 
 ---
 

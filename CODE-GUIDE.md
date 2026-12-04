@@ -167,7 +167,7 @@ The text is used as it is: it is already PyReport Markdown (`# Title {#sec:x}`, 
    ```
 
    The alt text becomes the caption; `#fig:x` the label; `width` is kept.
-2. **Every picture link** is replaced by `asset:<id>`. `_picture(src, cell)` reads the file next to the notebook, or decodes a pasted attachment (`attachment:image.png`, stored base64 in the cell), and adds it to `bundle.assets`. Content is hashed, so the same picture is stored once. Web links and missing files give warnings.
+2. **Every picture link** is replaced by `asset:<id>`; a `{width=1cm}` right after an inline picture stays with it (PyReport reads it as the picture's `width`: a percentage of the text width, or cm, mm, in, pt, px). `_picture(src, cell)` reads the file next to the notebook, or decodes a pasted attachment (`attachment:image.png`, stored base64 in the cell), and adds it to `bundle.assets`. Content is hashed, so the same picture is stored once. Web links and missing files give warnings.
 
 ### Code cells (`code_cell`)
 
@@ -181,12 +181,13 @@ The text is used as it is: it is already PyReport Markdown (`# Title {#sec:x}`, 
    | `image/png`, `image/jpeg` | `{"type": "image", "blob": k, "width": …}` + the bytes in `blobs` |
    | `text/html` of a pandas DataFrame | `{"type": "table", "columns", "index", "rows"}`, parsed by `html_table` with lxml |
    | `text/latex` | `{"type": "latex", "latex": …}` |
+   | other `text/html` (`IPython.display.HTML`, an object's `_repr_html_`) | `html_output`: an HTML table as a table item; otherwise `{"type": "text", "text", "paragraphs"}`, the text as paragraphs of inline nodes with bold, italic, code and links (`html_paragraphs`), which the export writes as body text. Nothing for HTML without text, rather than `<… object>` |
    | `text/plain` | `{"type": "text", "text": …}` |
    | `error` | `{"type": "error", …}` (the export logs it, does not print it) |
    | the nbreport formats | collected separately as *special* outputs |
 
 4. **Special outputs** (measurement table, sheet, grid, table) replace the cell. `_grid` stores each picture as an asset and writes `::: grid {#fig:x cols=N}` with one `![sub-caption](asset:<id>)` per picture (sub-captions escaped with `_md_text`); `_table` writes `::: table {#tbl:x}` with a pipe table (cells escaped with `_md_text`, so `*`, `_`, `|` … stay text). `_measurement` writes a `::: measurement {#tbl:x roles="…"}` directive with a Markdown table (cells escaped by `_md_escape_cell`); `_sheet` embeds the workbook (`bundle.add_workbook`) and writes `::: sheet {#tbl:x src=workbook:<id> range="…"}`. For Excel charts, `_excel_charts` asks Excel (through PyReport's helper process) to draw the chart pictures and stores them with the workbook.
-5. Otherwise the cell becomes a fenced code block ```` ```python {#fig:gain caption="…" show=…} ```` and its items go into `bundle.outputs[<id>]`, together with `code_hash(code)` (PyReport warns when code changed after its output was made). The id is the label, or a hidden id `_xxxxxxxx` from the cell's id.
+5. Otherwise the cell becomes a fenced code block ```` ```python {#fig:gain caption="…" show=…} ```` and its items go into `bundle.outputs[<id>]`, together with `code_hash(code)` (PyReport warns when code changed after its output was made). The id is the label, or a hidden id `_xxxxxxxx` from the cell's id. The caption is Markdown: PyReport reads it with `markdown_in.caption_inlines`, so `@fig:a`, citations and emphasis work in it as in a paragraph (`structure()` counts its references and citations too). A caption without a label is written under the output, not numbered, as the notebook shows it.
 6. Cells without outputs (imports, setup) are left out, unless `show` includes the code.
 
 ### Sub-figure labels and table captions
@@ -236,7 +237,7 @@ Finally all parts are joined, front matter first, and parsed by PyReport (`Repor
 
 ## `nbreport/references.py` — the reference list
 
-`load(meta, folder)` → (CSL items, warnings, files read). `to_csl(entry)` maps one friendly entry and checks its id: citation keys may use only letters, digits and `- _ : .`, and must not look like a `fig:`/`sec:` label. `notebook_references(nb_path, front_text)` is what `python -m nbreport references --json` prints for the VS Code extension: key, IEEE text, short text and author per reference, plus warnings. The extension passes the unsaved front matter on stdin (`--front-stdin`).
+`load(meta, folder)` → (CSL items, warnings, files read). `to_csl(entry)` maps one friendly entry and checks its id: citation keys may use only letters, digits and `- _ : .`, and must not look like a `fig:`/`sec:` label. `notebook_references(nb_path, front_text)` is what `python -m nbreport references --json` prints for the VS Code extension: key, IEEE text, short text and author per reference, plus warnings and `numbering` (the template profile's caption words and chapter numbering, `export.numbering_of`). The extension passes the unsaved front matter on stdin (`--front-stdin`).
 
 ## `nbreport/wordtemplate.py` — template profiles from a Word document
 
@@ -348,14 +349,15 @@ A renderer only ever sees **one cell's** text, but numbering needs the **whole n
 
 Pure functions, so they can be tested with plain Node (`node test/numbering.test.js`). They must give exactly the numbers the Word export gives; a Python test (`tests/test_vscode_extension.py`) runs both on the same notebook and compares.
 
-- **`computeNumbers(cells)`** — input: `[{kind: "markdown"|"code", source, outputs: [{data: {mime: value}}], tags}]`. It walks the cells in order with counters per kind (`seq`) and for headings (`heading`):
+- **`computeNumbers(cells, numbering)`** — input: `[{kind: "markdown"|"code", source, outputs: [{data: {mime: value}}], tags}]`, and the template profile's `{formats, chapters}` (without it the default words, "Figure {n}"). It walks the cells in order with counters per kind (`seq`) and for headings (`heading`):
   - Markdown cells: `markdownBlocks(text)` finds, in order, headings (with `{#sec:x}`), picture paragraphs (same regex as the Python side) and display equations `$$ … $$ {#eq:x}`, ignoring fenced code. Headings update the section counters; labelled ones get "Section 1.2". A picture paragraph is numbered as a figure when it has a label or a caption. Labelled equations get "(n)".
   - Markdown tables with a `Table: …` paragraph next to them are numbered as tables (one caption per table, like `convert.py`).
   - Picture grids are figures; their pictures get `label.a`, `label.b` … and their own labels, with the grid's number plus the letter ("Figure 3a"). `CAPTION_MIME` outputs are ignored.
   - Code cells: the same rules as `convert.py`: skipped when `#| export: false`; nbreport measurement/sheet outputs are numbered as tables or figures (captioned ones even without a label; a sheet with a chart or `as="image"` is a figure); otherwise the label's prefix decides (`fig:` Figure, `tbl:` Table, `code:` Listing), and cells without output (and without `show: code`) are not counted, because the export leaves them out.
   - `::: appendices` resets the heading counters; level-1 headings after it are A, B … ("Appendix A", "A.1"), like PyReport.
   - `::: bibliography` without a heading right before it (in the same cell, or at the end of the previous Markdown cell) counts as a level-1 heading, because the export adds "References" there.
-  - Citations (`findCitations`) are numbered in the order they are first cited.
+  - With `chapters`, the counters restart at every level-1 heading and numbers read "2.1" ("A.1" in the appendices), like `structure()` with chapter numbers.
+  - Citations (`findCitations`) are numbered in the order they are first cited, including those in a code cell's `#| caption:` (counted where the export puts the caption).
   - Returns `{labels: {label: {text, number, kind, caption, cell}}, cells: [[labels of cell 0], …], citations: {key: "1"}}`.
 - **`findCitationSpans(text)`** — `[@a; @b, p. 4]` and `@a` citations (not labels, e-mail addresses, code or math), with the position of every key, for the warnings.
 - **`findRefs(text)`** — the references in a Markdown text, with positions: `@fig:x`, `[@fig:x]`, `@fig:x[number]`, `@fig:x[page]`. It skips code spans and fenced code, does not match `mail@fig:x` or `\@fig:x`, and drops a trailing `.`, `:` or `-` ("See @fig:x." refers to `fig:x`).

@@ -92,23 +92,55 @@ def test_numbering_unit_tests():
     assert res.returncode == 0, res.stdout + res.stderr
 
 
+PROFILE_NUMBERING = {"formats": {"fig": "Fig. {n}", "tbl": "Tab. {n}", "eq": "({n})", "code": "Listing {n}",
+                                  "sec": "Section {n}", "appendix": "Appendix {n}"}, "chapters": True}
+
+
 @pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
-def test_extension_numbers_like_the_export(tmp_path):
+@pytest.mark.parametrize("numbering", [None, PROFILE_NUMBERING], ids=["default words", "profile words and chapters"])
+def test_extension_numbers_like_the_export(tmp_path, numbering):
     path = write_nb(str(tmp_path), sample_cells())
     script = ("const n = require(%r); const nb = JSON.parse(require('fs').readFileSync(%r, 'utf8'));"
               "const text = (s) => Array.isArray(s) ? s.join('') : (s || '');"
               "const cells = nb.cells.filter(c => c.cell_type !== 'raw').map(c => ({kind: c.cell_type, source: text(c.source),"
               " outputs: (c.outputs || []).map(o => ({data: o.data || {text: true}}))}));"
-              "const r = n.computeNumbers(cells); const out = {};"
+              "const r = n.computeNumbers(cells, %s); const out = {};"
               "for (const [k, v] of Object.entries(r.labels)) out[k] = v.text; console.log(JSON.stringify(out));"
-              % (os.path.join(EXT, "numbering.js"), path))
+              % (os.path.join(EXT, "numbering.js"), path, json.dumps(numbering)))
     res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, timeout=60)
     assert res.returncode == 0, res.stderr
     in_editor = json.loads(res.stdout)
     conv = convert(path)
-    in_word = structure(conv.bundle.document.doc)["numbering"]
+    if numbering:
+        in_word = structure(conv.bundle.document.doc, None, numbering["formats"], numbering["chapters"])["numbering"]
+    else:
+        in_word = structure(conv.bundle.document.doc)["numbering"]
     assert in_editor == in_word
-    assert in_word["fig:gain"] == "Figure 2" and in_word["tbl:lab"] == "Table 2" and in_word["eq:power"] == "(1)"
+    if numbering:
+        assert in_word["fig:gain"] == "Fig. 1.2" and in_word["tbl:lab"] == "Tab. 1.2" and in_word["eq:power"] == "(1.1)"
+    else:
+        assert in_word["fig:gain"] == "Figure 2" and in_word["tbl:lab"] == "Table 2" and in_word["eq:power"] == "(1)"
+
+
+def test_references_json_carries_the_profiles_numbering(tmp_path, monkeypatch):
+    """The live view gets the caption words of the report's template profile with the reference list."""
+    from nbreport import export as E
+    from nbreport.references import notebook_references
+    from pyreport.export.profile import Profile
+    from pyreport.model.structure import DEFAULT_FORMATS
+
+    path = write_nb(str(tmp_path), sample_cells())
+    prof = Profile.from_dict({"name": "p", "template": "x.dotx", "numbering": {"fig": "Fig. {n}", "chapters": True}})
+    monkeypatch.setattr(E, "find_profile", lambda *a, **k: prof)
+    data = notebook_references(path)
+    assert data["numbering"]["formats"]["fig"] == "Fig. {n}" and data["numbering"]["formats"]["tbl"] == "Table {n}"
+    assert data["numbering"]["chapters"] is True
+
+    def missing(*a, **k):
+        raise E.ExportFailed("no template profile 'x'")
+
+    monkeypatch.setattr(E, "find_profile", missing)
+    assert notebook_references(path)["numbering"] == {"formats": DEFAULT_FORMATS, "chapters": False}
 
 
 def find_vscode():

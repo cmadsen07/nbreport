@@ -451,3 +451,74 @@ def test_mail_safe_kit_has_no_blocked_types_and_carries_js_as_text(tmp_path):
     # the full kit does carry a .vsix (and so is blocked by Gmail)
     full = make_kit.build(str(tmp_path / "full.zip"), mail_safe=False)
     assert [n for n in zipfile.ZipFile(full).namelist() if n.endswith(".vsix")]
+
+
+# ----------------------------------------------------------------- fixed export bugs (found by the test suite)
+
+def _export_paras(tmp_path, cells):
+    """Export *cells* and return ([(text, style name)], document.xml, log lines)."""
+    import docx
+
+    path = nb_file(tmp_path, cells)
+    written, log = export(path)
+    d = docx.Document(written[0])
+    xml = zipfile.ZipFile(written[0]).read("word/document.xml").decode("utf-8")
+    return [(p.text, p.style.name) for p in d.paragraphs], xml, log, d
+
+
+def test_reference_in_a_code_cell_caption(tmp_path):
+    png = png_output(blank_png(80, 40))
+    paras, xml, log, _ = _export_paras(tmp_path, [
+        code("#| label: fig:a\n#| caption: First.\nplot()", [png]),
+        code("#| label: fig:b\n#| caption: Compare with @fig:a, *not* @fig:nope.\nplot()", [png])])
+    assert ("Figure 2: Compare with Figure 1, not @fig:nope.", "Caption") in paras
+    assert "@fig:a" not in xml and " REF " in xml
+    assert any("fig:nope" in line for line in log)              # a missing label is reported, as in Markdown
+
+
+def test_caption_without_a_label_is_kept_unnumbered(tmp_path):
+    png = png_output(blank_png(80, 40))
+    paras, _, _, _ = _export_paras(tmp_path, [
+        code("#| caption: A caption but no label.\nplot()", [png]),
+        code("#| label: fig:a\n#| caption: Numbered.\nplot()", [png]),
+        code("#| caption: Not run, so not exported.\nplot()")])
+    assert ("A caption but no label.", "Caption") in paras
+    assert ("Figure 1: Numbered.", "Caption") in paras            # the unlabelled one takes no number
+    assert not any("Not run" in t for t, _ in paras)
+
+
+def test_html_output_that_is_not_a_dataframe(tmp_path):
+    from nbreport.convert import html_paragraphs
+
+    obj = "<IPython.core.display.HTML object>"
+    paras, xml, _, d = _export_paras(tmp_path, [
+        code("HTML(...)", [result({"text/html": "<p><b>HTML</b> output</p><p>Second <a href='https://x.org'>line</a>"
+                                                "<script>alert(1)</script></p>", "text/plain": obj})]),
+        code("HTML(table)", [result({"text/html": "<table><thead><tr><th>A</th><th>B</th></tr></thead>"
+                                                  "<tbody><tr><td>1</td><td>2</td></tr></tbody></table>",
+                                     "text/plain": obj})]),
+        code("HTML('')", [result({"text/html": "<div></div>", "text/plain": obj})]),
+        code("Thing()", [result({"text/html": "<div></div>", "text/plain": "Thing(3)"})])])
+    assert "IPython.core.display" not in xml and "alert" not in xml
+    texts = [t for t, _ in paras]
+    assert "HTML output" in texts and "Second line" in texts and "Thing(3)" in texts
+    bold = [r.text for p in d.paragraphs if p.text == "HTML output" for r in p.runs if r.bold]
+    assert bold == ["HTML"]
+    assert any(c.text == "B" for t in d.tables for c in t.rows[0].cells)   # an HTML table is a Word table
+    assert html_paragraphs("<ul><li>one</li><li>two <i>x</i></li></ul>")[1][-1]["marks"] == [{"type": "italic"}]
+
+
+def test_inline_picture_width(tmp_path):
+    from pyreport.model.markdown_in import parse
+    from pyreport.model.markdown_out import inline_md
+
+    os.makedirs(tmp_path / "images")
+    (tmp_path / "images" / "small.png").write_bytes(blank_png(400, 400))
+    paras, xml, log, _ = _export_paras(tmp_path, [
+        md("A small picture ![](images/small.png){width=1cm} inside a sentence, and ![](images/small.png){width=bad}.")])
+    assert "{width" not in xml
+    assert 'cx="360000"' in xml                                  # 1 cm
+    assert any("width 'bad' not understood" in line for line in log)
+    inl = parse("A ![](a.png){width=1cm} b").doc["content"][0]["content"]
+    assert inl[1]["attrs"]["width"] == "1cm" and inl[2]["text"] == " b"
+    assert inline_md(inl) == "A ![](a.png){width=1cm} b"         # written back as it was
