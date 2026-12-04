@@ -1,0 +1,53 @@
+{
+ "shapes": [
+  {
+   "type": "arrow",
+   "points": [
+    [
+     330,
+     330
+    ],
+    [
+     322,
+     238
+    ]
+   ],
+   "color": "#e11d48",
+   "width": 4
+  },
+  {
+   "type": "text",
+   "points": [
+    [
+     250,
+     335
+    ]
+   ],
+   "text": "Device under test",
+   "color": "#e11d48",
+   "size": 22
+  },
+  {
+   "type": "marker",
+   "points": [
+    [
+     205,
+     160
+    ]
+   ],
+   "color": "#2563eb",
+   "n": 1
+  },
+  {
+   "type": "marker",
+   "points": [
+    [
+     435,
+     160
+    ]
+   ],
+   "color": "#2563eb",
+   "n": 2
+  }
+ ]
+}

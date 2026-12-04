@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nbreport"
+version = "0.4.0"
+description = "Measurement reports as Jupyter notebooks in VS Code, exported to a company Word template (proof of concept)"
+requires-python = ">=3.11"
+dependencies = [
+    "pyreport>=1.0",          # monorepo sibling: Markdown parser, Word export, annotation editor, sheets, measurements
+    "ipykernel>=6",           # VS Code runs the notebook with this Python
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "nbclient>=0.10", "nbformat>=5"]
+
+[tool.setuptools.packages.find]
+include = ["nbreport*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

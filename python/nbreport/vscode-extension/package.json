@@ -1,0 +1,41 @@
+{
+  "name": "nbreport-references",
+  "displayName": "nbreport references",
+  "description": "Live figure, table, equation, section and appendix numbers for @fig:x references, numbered citations [1] and the reference list, numbered captions and ==highlights== in report notebooks (nbreport).",
+  "version": "0.4.0",
+  "publisher": "nbreport",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Notebooks"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onNotebook:jupyter-notebook"
+  ],
+  "contributes": {
+    "notebookRenderer": [
+      {
+        "id": "nbreport.references",
+        "displayName": "nbreport references (Markdown cells)",
+        "entrypoint": {
+          "extends": "vscode.markdown-it-renderer",
+          "path": "./renderer.js"
+        },
+        "requiresMessaging": "optional"
+      }
+    ],
+    "configuration": {
+      "title": "nbreport",
+      "properties": {
+        "nbreport.python": {
+          "type": "string",
+          "default": "",
+          "description": "The Python with nbreport installed, used to read a report's reference list. Empty: python.defaultInterpreterPath (set by nbreport new), else \"python\"."
+        }
+      }
+    }
+  }
+}

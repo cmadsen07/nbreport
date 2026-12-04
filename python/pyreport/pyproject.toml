@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyreport"
+version = "1.0.0"
+description = "Block-based engineering report editor: formatted text, Python code, measurements and spreadsheets in one document"
+requires-python = ">=3.11"
+dependencies = [
+    "pyshared>=0.1",          # monorepo sibling ../shared (pip install -e ../shared first)
+    "pysheet>=1.4",           # monorepo sibling ../pysheet: the CSV import wizard (and .pysheet reading in M8)
+    "markdown-it-py>=3.0",
+    "mdit-py-plugins>=0.4",
+    "PyYAML>=6.0",
+    "python-docx>=1.1",       # DOCX export
+    "lxml>=5",
+    "latex2mathml>=3.77",     # equations -> MathML -> Word equations (Office's MML2OMML.XSL)
+    "citeproc-py>=0.6",       # optional CSL styles for the bibliography
+    "openpyxl>=3.1",          # .xlsx sheet figures (M8)
+    "pywin32>=306; sys_platform == 'win32'",  # PDF through Word
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "hypothesis>=6.100"]
+build = ["pyinstaller>=6.5"]  # the portable build (CI only; see packaging/build_windows.py)
+
+[tool.setuptools.packages.find]
+include = ["pyreport*"]
+
+[tool.setuptools.package-data]
+pyreport = ["editor_web/*.html", "editor_web/*.css", "editor_web/dist/*", "editor_web/dist/katex/*", "editor_web/dist/katex/fonts/*"]  # installed copies need these too
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

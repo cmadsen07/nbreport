@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Everything is local: no network access is possible (the app blocks it, and CSP forbids it). -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self' pyreport-app: pyreport-asset: qrc:; img-src 'self' pyreport-app: pyreport-asset: data: blob:; style-src 'self' pyreport-app: 'unsafe-inline'; font-src pyreport-app:; connect-src 'none'">
+<title>PyReport editor</title>
+<link rel="stylesheet" href="dist/katex/katex.min.css">
+<link rel="stylesheet" href="editor.css">
+<script src="qwebchannel.js"></script>
+<script src="dist/editor.js"></script>
+</head>
+<body>
+<main id="editor"></main>
+</body>
+</html>

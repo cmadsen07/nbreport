@@ -1,0 +1,12 @@
+{
+  "ipynb.pasteImagesAsAttachments.enabled": false,
+  "markdown.copyFiles.destination": {
+    "**/*.ipynb": "images/",
+    "**/*.md": "images/"
+  },
+  "jupyter.notebookFileRoot": "${fileDirname}",
+  "files.exclude": {
+    "**/.ipynb_checkpoints": true
+  },
+  "python.defaultInterpreterPath": "C:\\Users\\cama\\Documents\\pyreport\\.venv\\Scripts\\python.exe"
+}
