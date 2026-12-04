@@ -39,6 +39,11 @@ hidden = [
     "numpy", "pandas",
 ]
 datas = []
+# data files packages read at run time: citeproc's CSL locales, python-docx's part templates, latex2mathml's symbols
+from PyInstaller.utils.hooks import collect_data_files  # noqa: E402
+
+for _pkg in ("citeproc", "docx", "latex2mathml"):
+    datas += collect_data_files(_pkg)
 
 # the editor page, served from pyreport-app:// (pyreport/gui/editor_view.py: EDITOR_DIR)
 EDITOR = os.path.join(ROOT, "pyreport", "editor_web")
