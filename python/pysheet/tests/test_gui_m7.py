@@ -111,12 +111,14 @@ def test_m7_acceptance_gui(qtbot, win):
     assert win.controller.wb.sheets[0].row_heights.get(9, 24) > 24
 
 
-COLW = 80
+COLW = 50
 
 
 def test_overlay_move_resize_and_undo(qtbot, win):
-    # Columns of a fixed width: with the default ones (wider on Windows, whose fonts are wider) the drag target
-    # lies beyond the 800-pixel offscreen screen, where Qt clamps the pointer and the chart lands short.
+    # Narrow columns and the window at the screen's corner: with the default columns the drag target lies beyond
+    # the offscreen screen (smaller in logical pixels on Windows), where Qt clamps the pointer and the chart
+    # lands short.
+    win.move(0, 0)
     for c in range(10):
         win.view.setColumnWidth(c, COLW)
     fill(win)
@@ -138,7 +140,11 @@ def test_overlay_move_resize_and_undo(qtbot, win):
     # the pointer is back at the grab point.
     QTest.mouseRelease(item, Qt.LeftButton, Qt.NoModifier, grab)
     pump(win, 0.2)
-    assert chart_of(win.controller.wb.cell(ck))["anchor"] == [3, 6]
+    from PySide6.QtGui import QGuiApplication
+
+    screen = QGuiApplication.primaryScreen()
+    assert chart_of(win.controller.wb.cell(ck))["anchor"] == [3, 6], (
+        screen.geometry(), screen.devicePixelRatio(), vp.mapToGlobal(target_rect.topLeft()))
     assert win.controller.wb.cell(ck).state.value in ("fresh",)  # moving does not recalculate
     # resize via the handle
     br = QPoint(item.width() - 4, item.height() - 4)
