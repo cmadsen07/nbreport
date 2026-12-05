@@ -318,6 +318,43 @@ def test_equation_conversion():
     assert m is not None and m.find(".//" + MATH + "f") is not None and m.find(".//" + MATH + "rad") is not None
 
 
+@pytest.mark.skipif(not HAVE_OMML, reason="Office's MML2OMML.XSL not found (install Office or set PYREPORT_MML2OMML)")
+def test_equation_layout_with_office():
+    """Sums and integrals hold their operand, matrix brackets grow, \\quad stays a space (EQ-04, EQ-07)."""
+    m = omml(r"\int_0^\infty e^{-x}\,dx = 1", True)
+    nary = m.find(".//" + MATH + "nary")
+    assert nary is not None and "e" in "".join(nary.find(MATH + "e").itertext())
+    m = omml(r"\begin{pmatrix} a & b \\ c & d \end{pmatrix} \quad \Omega \quad \text{if } x", True)
+    assert m.find(".//" + MATH + "d") is not None
+    assert "\u2003" in "".join(m.itertext())
+
+
+def test_equation_mathml_and_omml_fixes():
+    """The fixes around Office's converter, without Office: matrix brackets become <mfenced>, \\quad and \\, real
+    spaces, and an n-ary operator with an empty box takes what follows it, up to the "="."""
+    from latex2mathml.converter import convert
+    from pyreport.export.docx_writer import MML, _fences, _nary_operands, _spaces
+
+    r = etree.fromstring(convert(r"\begin{pmatrix} a & b \\ c & d \end{pmatrix} \quad x \, y", display="block").encode())
+    _fences(r)
+    _spaces(r)
+    fenced = r.find(".//{%s}mfenced" % MML)
+    assert fenced is not None and fenced.get("open") == "(" and fenced[0].tag == "{%s}mtable" % MML
+    assert r.find(".//{%s}mspace" % MML) is None
+    assert [t.text for t in r.iter("{%s}mtext" % MML)] == ["\u2003", "\u2009"]
+
+    o = etree.fromstring(
+        '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:nary><m:naryPr/>'
+        '<m:sub><m:r><m:t>0</m:t></m:r></m:sub><m:sup/><m:e><m:ctrlPr/></m:e></m:nary>'
+        '<m:sSup><m:e><m:r><m:t>e</m:t></m:r></m:e></m:sSup><m:r><m:t>dx</m:t></m:r>'
+        '<m:r><m:t>=</m:t></m:r><m:r><m:t>1</m:t></m:r></m:oMath>')
+    _nary_operands(o)
+    box = o.find(MATH + "nary/" + MATH + "e")
+    assert [c.tag.split("}")[1] for c in box] == ["sSup", "r", "ctrlPr"]
+    assert "".join(box.itertext()) == "edx"
+    assert [c.tag.split("}")[1] for c in o] == ["nary", "r", "r"]
+
+
 @pytest.mark.skipif(os.environ.get("PYREPORT_TEST_WORD") != "1", reason="set PYREPORT_TEST_WORD=1 to drive Word")
 def test_pdf_through_word(template, tmp_path):
     from pyreport.export.word_pdf import convert_in_helper, word_available

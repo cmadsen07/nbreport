@@ -1,3 +1,18 @@
+# Fixed after the 0.4.0 test run
+
+What the manual test suite found on a Windows PC with Office:
+
+- **Two cells with the same label** (REF-05): the second cell's output took the first one's place and the second was lost, with misleading messages. Now both outputs are exported, the first cell keeps the label and the number, and the export says `cell 19: the label fig:twice is already used by cell 18 …`. A code cell can't take a label from a Markdown figure either. VS Code numbers the same way and lists the duplicate in the Problems panel.
+- **VS Code showed a KaTeX error for every labelled display equation** (`$$ … $$ {#eq:x}`: "Can't use function '$' in math mode"). The extension now takes the label off before VS Code's math sees it, and shows the live equation number "(1)" at the right, as Word does.
+- **Word equations**: sums and integrals with limits (`\sum_{i=1}^{N}`, `\int_0^\infty`) had an empty box with the summand or integrand next to it; it now sits in the box. Matrix brackets (`pmatrix`, `bmatrix` …) grow with the matrix, and `\quad`, `\,` … keep their space (it was "Ωif").
+- **Invalid labels** (ERR-12): `{#Fig:upper}` and `{#fig:with space}` were ignored without a word, and `@Fig:upper` was then reported as a missing citation. The export now says why the label isn't one.
+- **A file that isn't a notebook** (ERR-10): a plain message (`… is not a Jupyter notebook: it does not hold notebook JSON`) instead of the JSON parser's.
+- **`python -m nbreport testsuite <folder> --export-all` runs the notebooks** before exporting them, so the log shows real results instead of "no output to export" for every cell. It runs each in a new kernel of the nbreport Python, as *Run All* would but without stopping at the deliberate error cells, saves it with the outputs, and adds `run: cell 22 ended with ZeroDivisionError …` lines to the log. The broken reports in `12-errors` are exported as they are (ERR-04 must stay unrun). `--no-run` gives the old behaviour. nbreport now depends on `nbclient` and `nbformat` (run the setup script again).
+
+The kit's `nbreport-references-0.4.0.vsix` is rebuilt with the extension's changes.
+
+Tests: Python tests for each fix (`tests/test_nbreport.py`, PyReport's `test_export.py`; with Office, `test_equation_layout_with_office` checks the Word equations), and 14 in `node test/numbering.test.js`.
+
 # Fixed after 0.4.0
 
 The problems the 0.4.0 test suite found, and the live view's caption words:

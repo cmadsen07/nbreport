@@ -11,8 +11,10 @@ Writes a folder of test reports from the cases in :mod:`nbreport.testsuite_cases
 * ``MANUAL-TESTS.md``: every case with its steps and expected result, as a checklist;
 * ``results.xlsx`` (``results.csv`` without openpyxl): one row per case to record Pass / Fail / Missing.
 
-``--export-all`` exports every test notebook of an existing suite folder and writes ``export-log.txt`` with the
-messages of each export (run the notebooks first: the export uses the stored outputs).
+``--export-all`` runs every test notebook of an existing suite folder in a fresh kernel (cells that end with an
+error don't stop the run, the error cases need them), saves it with its outputs, exports it and writes
+``export-log.txt`` with the messages of each run and export. The broken reports in ``12-errors`` are exported as
+they are (ERR-04 must stay unrun). ``--no-run`` exports every notebook as it was saved.
 """
 
 from __future__ import annotations
@@ -473,8 +475,10 @@ def checklist() -> str:
            "note. For a probe, write down what happened; that is the result.",
            "6. Then the areas without notebooks: the Word templates (TPL), the commands (CLI) and the VS Code "
            "extension (VSC).", "",
-           "`python -m nbreport testsuite <folder> --export-all` exports every notebook at once and writes all "
-           "messages to `export-log.txt`, which makes the error cases quick to check.", "",
+           "`python -m nbreport testsuite <folder> --export-all` runs every notebook (cells that end with an error "
+           "don't stop it), saves it, exports it and writes all messages to `export-log.txt`, which makes the error "
+           "cases quick to check. The broken reports in `12-errors` are exported as they are. `--no-run` exports "
+           "the notebooks as they were saved.", "",
            "**Kinds of case**", "",
            "- **check**: a feature that should work as described. A difference is a bug (*Fail*).",
            "- **error case**: a deliberate mistake. The expected message is the test; a crash, a traceback, a "
@@ -616,20 +620,66 @@ def notebooks(folder: str) -> List[str]:
     return found
 
 
-def export_all(folder: str) -> Tuple[str, List[str]]:
-    """Export every test notebook under *folder*; returns the path of ``export-log.txt`` and its lines."""
+def run_notebook(path: str, timeout: int = 300) -> List[str]:
+    """Run every cell of the notebook at *path* in a new kernel of this Python, in the notebook's folder, as
+    *Run All* would but without stopping at a cell that ends with an error, and save it with the outputs.
+    Returns the lines for the log (cells that ended with an error); raises if the kernel can't be started.
+    """
+    import shutil
+    import sys
+    import tempfile
+
+    import nbformat
+    from jupyter_client.kernelspec import KernelSpecManager
+    from jupyter_client.manager import KernelManager
+    from nbclient import NotebookClient
+
+    nb = nbformat.read(path, as_version=4)
+    specs = tempfile.mkdtemp(prefix="nbreport-kernel-")
+    try:
+        # a kernel spec of its own, so the notebook runs with this Python whatever other "python3" kernels exist
+        os.makedirs(os.path.join(specs, "nbreport-run"))
+        _write(os.path.join(specs, "nbreport-run", "kernel.json"), json.dumps({
+            "argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+            "display_name": "nbreport test run", "language": "python"}))
+        km = KernelManager(kernel_name="nbreport-run", kernel_spec_manager=KernelSpecManager(kernel_dirs=[specs]))
+        NotebookClient(nb, km=km, timeout=timeout, allow_errors=True,
+                       resources={"metadata": {"path": os.path.dirname(os.path.abspath(path))}}).execute()
+    finally:
+        shutil.rmtree(specs, ignore_errors=True)
+    nbformat.write(nb, path)
+    lines = []
+    for k, cell in enumerate(nb.cells):
+        for out in cell.get("outputs") or []:
+            if out.get("output_type") == "error":
+                lines.append("run: cell %d ended with %s: %s" % (k + 1, out.get("ename"), out.get("evalue")))
+    return lines
+
+
+def export_all(folder: str, run: bool = True) -> Tuple[str, List[str]]:
+    """Export every test notebook under *folder* (with *run*, run and save each first, except the broken reports
+    in 12-errors); returns the path of ``export-log.txt`` and its lines.
+    """
     from .export import export
 
     folder = os.path.abspath(folder)
+    errors = os.path.join(folder, ERRORS.folder) + os.sep
     lines: List[str] = []
     for nb in notebooks(folder):
         rel = os.path.relpath(nb, folder)
+        ran: List[str] = []
+        if run and not nb.startswith(errors):
+            try:
+                ran = run_notebook(nb)
+            except Exception as exc:  # the export still shows what it can
+                ran = ["run: FAILED, exported as saved: %s: %s" % (type(exc).__name__, exc)]
         try:
             written, log = export(nb)
             lines.append("%s: written %s" % (rel, ", ".join(os.path.basename(w) for w in written)))
-            lines += ["    " + m for m in log]
+            lines += ["    " + m for m in ran + log]
         except Exception as exc:  # each failure is a result, not a reason to stop
             lines.append("%s: FAILED: %s: %s" % (rel, type(exc).__name__, exc))
+            lines += ["    " + m for m in ran]
     path = os.path.join(folder, "export-log.txt")
     _write(path, "\n".join(lines) + "\n")
     return path, lines

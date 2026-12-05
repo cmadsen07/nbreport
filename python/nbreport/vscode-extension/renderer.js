@@ -179,8 +179,40 @@ class NbrList extends HTMLElement {
   }
 }
 
-/** Register the custom elements (nbr-list, nbr-ref, nbr-cap, nbr-cite, nbr-bib) once. */
+/** <nbr-eqno label=...>: the live "(1)" at the right of a labelled display equation. */
+class NbrEqno extends HTMLElement {
+  /** Register for updates and draw. */
+  connectedCallback() { live.add(this); this.update(); }
+  /** Stop updating. */
+  disconnectedCallback() { live.delete(this); }
+  /** Show "(1)", or the label until the numbers arrive. */
+  update() {
+    const label = this.getAttribute("label");
+    this.textContent = textFor(label, "default") || "(" + label + ")";
+    this.title = label;
+    report();
+  }
+}
+
+/**
+ * "$$ ... $$ {#eq:x}" -> "$$ ... $$" on its own, then a "::: nbr-eqno eq:x" line. VS Code's math only takes a
+ * display equation whose closing $$ ends the line; with the label after it, KaTeX got "$$ {#eq:x}" as inline math
+ * and failed ("Can't use function '$' in math mode"). Fenced code is left alone. Exported for the tests.
+ */
+function displayEquationLabels(src) {
+  if (src.indexOf("$$") < 0) return src;
+  const parts = src.split(/(^[ \t]{0,3}(?:```|~~~)[\s\S]*?^[ \t]{0,3}(?:```|~~~)[^\n]*$)/m);
+  return parts.map((part, k) => (k % 2 ? part : part.replace(
+    /^([ \t]{0,3}\$\$(?:(?!\$\$)[\s\S])+\$\$)[ \t]*\{([^{}\n]*)\}[ \t]*$/gm,
+    (whole, eq, attrs) => {
+      const label = attrId(attrs);
+      return label ? eq + "\n\n::: nbr-eqno " + label + "\n:::\n" : eq;
+    }))).join("");
+}
+
+/** Register the custom elements (nbr-list, nbr-ref, nbr-cap, nbr-cite, nbr-bib, nbr-eqno) once. */
 function define() {
+  if (!customElements.get("nbr-eqno")) customElements.define("nbr-eqno", NbrEqno);
   if (!customElements.get("nbr-list")) customElements.define("nbr-list", NbrList);
   if (!customElements.get("nbr-ref")) customElements.define("nbr-ref", NbrRef);
   if (!customElements.get("nbr-cap")) customElements.define("nbr-cap", NbrCap);
@@ -204,6 +236,7 @@ function styles() {
     .nbr-figure img { max-width: 100%; }
     .nbr-caption { display: block; font-size: 0.92em; margin-top: 0.3em; }
     nbr-cap { font-weight: 600; }
+    nbr-eqno { display: block; text-align: right; margin-top: -2.4em; margin-bottom: 0.9em; pointer-events: none; }
     .nbr-table-caption { display: block; text-align: center; font-size: 0.92em; margin: 0.4em 0; }
     mark { background: #fff3a3; color: #1f1f1f; padding: 0 1px; border-radius: 2px; }
     nbr-cite { color: var(--vscode-textLink-foreground); cursor: default; }
@@ -359,6 +392,7 @@ function nbreport(md) {
   function directiveHtml(name, rest) {
     if (name === "bibliography") return "<nbr-bib></nbr-bib>\n";
     if (name === "appendices" || name === "appendix") return `<div class="nbr-appendices">Appendices</div>\n`;
+    if (name === "nbr-eqno") return `<nbr-eqno label="${escapeHtml(rest.trim())}"></nbr-eqno>\n`;
     if (name === "pagebreak") return `<div class="nbr-pagebreak">page break</div>\n`;
     if (LIST_KINDS[name]) {
       const attrs = rest.replace(/[{}]/g, " ");
@@ -412,6 +446,8 @@ function nbreport(md) {
     state.line = close + 1;
     return true;
   }
+  // labelled display equations: the label off the $$ line before the math plugin sees it
+  md.core.ruler.before("block", "nbr_equation_labels", (state) => { state.src = displayEquationLabels(state.src); });
   md.block.ruler.before("fence", "nbr_directive", directiveBlock, { alt: ["paragraph", "reference", "blockquote", "list"] });
   // [TOC] alone in a paragraph: the contents
   md.core.ruler.push("nbr_toc", (state) => {

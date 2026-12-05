@@ -195,6 +195,7 @@ function computeNumbers(cells, numbering) {
   const chapter = () => (appendix ? appendixLetter(heading[0]) : String(heading[0]));
   const seq = {};
   const labels = {};
+  const duplicates = [];                    // { label, cell, first }: a label used again (the first one counts)
   const perCell = cells.map(() => []);
   const lists = { toc: [], fig: [], tbl: [], code: [] };
   /**
@@ -217,7 +218,9 @@ function computeNumbers(cells, numbering) {
     const n = chapters && heading[0] ? chapter() + "." + seq[kind] : String(seq[kind]);
     const text = formatText(formats[kind], n, chapter());
     if (lists[kind]) lists[kind].push({ text: text + (caption ? ": " + caption : ""), label: isLabel(label) ? label : null });
-    if (isLabel(label)) {
+    if (isLabel(label) && labels[label]) {
+      duplicates.push({ label, cell: index, first: labels[label].cell });  // the export gives it a new id
+    } else if (isLabel(label)) {
       labels[label] = { text, number: n, kind, kindName: KIND_NAMES[kind], caption: caption || "", cell: index };
       perCell[index].push(label);
     }
@@ -259,7 +262,9 @@ function computeNumbers(cells, numbering) {
           if (b.level === 1 && chapters) for (const k of Object.keys(seq)) seq[k] = 0;
           lists.toc.push({ level: b.level, number: [chapter()].concat(heading.slice(1, b.level)).join("."),
                            text: b.caption, appendix, label: isLabel(b.label) ? b.label : null });
-          if (isLabel(b.label) && b.label.startsWith("sec:")) {
+          if (isLabel(b.label) && b.label.startsWith("sec:") && labels[b.label]) {
+            duplicates.push({ label: b.label, cell: index, first: labels[b.label].cell });
+          } else if (isLabel(b.label) && b.label.startsWith("sec:")) {
             const n = [chapter()].concat(heading.slice(1, b.level)).join(".");
             const fmt = appendix ? formats.appendix : formats.sec;
             labels[b.label] = { text: formatText(fmt, n, chapter()), number: n, kind: "sec",
@@ -287,7 +292,12 @@ function computeNumbers(cells, numbering) {
     const opts = cellOptions(source);
     if (["false", "no", "0"].includes((opts.export || "").toLowerCase()) || (cell.tags || []).includes("remove-cell")) return;
     if ((cell.outputs || []).length || opts.show === "code" || opts.show === "code+output") lastWasHeading = false;
-    const label = isLabel(opts.label) ? opts.label : null;
+    let label = isLabel(opts.label) ? opts.label : null;
+    if (label && labels[label]) {
+      // as the export: a code cell whose label is taken is exported without it (its caption is not numbered)
+      duplicates.push({ label, cell: index, first: labels[label].cell });
+      label = null;
+    }
     const caption = opts.caption || "";
     const special = specialOutputs(cell);
     // a caption may cite: counted where the export puts the caption (with the cell's first output)
@@ -326,7 +336,7 @@ function computeNumbers(cells, numbering) {
     const n = lists.toc.filter((e) => e.level === 1 && !e.appendix).length + 1;
     lists.toc.splice(at < 0 ? lists.toc.length : at, 0, { level: 1, number: String(n), text: "References", appendix: false });
   }
-  return { labels, cells: perCell, citations, lists };
+  return { labels, cells: perCell, citations, lists, duplicates };
 }
 
 /** Citation keys in markdown text, in order: [@a; @b, p. 4] and @a (not labels, not e-mail addresses). */

@@ -79,6 +79,9 @@ SHOW = ("output", "code+output", "code", "none")
 OBJECT_REPR = re.compile(r"^<[\w.]+ (object( at 0x[0-9a-fA-F]+)?|at 0x[0-9a-fA-F]+)>$")
 
 
+LABEL_TRY = re.compile(r"(?i)(?:sec|fig|tbl|eq|code):")  # an attribute id meant as a label
+
+
 class NotebookError(ValueError):
     """The notebook can't be read or converted; the message is meant for the user."""
     pass
@@ -104,7 +107,12 @@ def read_notebook(path: str) -> Dict[str, Any]:
     try:
         with open(path, "r", encoding="utf-8") as fh:
             nb = json.load(fh)
-    except (OSError, json.JSONDecodeError) as exc:
+    except json.JSONDecodeError:
+        raise NotebookError("%s is not a Jupyter notebook: it does not hold notebook JSON (did a program save it "
+                            "as text?)" % path) from None
+    except UnicodeDecodeError:
+        raise NotebookError("%s is not a Jupyter notebook: it is not a UTF-8 text file" % path) from None
+    except OSError as exc:
         raise NotebookError("cannot read %s: %s" % (path, exc)) from None
     if not isinstance(nb, dict) or not isinstance(nb.get("cells"), list) or nb.get("nbformat", 4) < 4:
         raise NotebookError("%s is not a Jupyter notebook (nbformat 4)" % path)
@@ -218,6 +226,7 @@ class _Converter:
         self.parts: List[str] = []
         self.front: Optional[str] = None
         self._assets: Dict[str, str] = {}
+        self._labels: Dict[str, int] = {}  # label -> index of the cell that numbers it first
         self.aliases: Dict[str, str] = {}   # sub-figure label -> fig:grid.a
 
     # ------------------------------------------------------------ pictures
@@ -293,13 +302,14 @@ class _Converter:
             out.append("\n".join([head, table.strip()] + (["", text.strip()] if text.strip() else []) + [":::"]))
         return out
 
-    def markdown_cell(self, cell: Dict[str, Any]) -> None:
+    def markdown_cell(self, cell: Dict[str, Any], index: int = 0) -> None:
         """Add a Markdown cell to the report. A picture alone in its paragraph (![Caption](a.png){#fig:x
         width=70%}) becomes a ::: figure directive with the picture stored in the bundle; pictures inside
         text become inline pictures; "Table: ..." captions next to tables are kept with their table; fenced
         code and code spans are left alone.
         """
         text = self._apply_aliases(_text(cell.get("source")))
+        self._markdown_labels(text, index)
         out_paras = []
         in_fence = False
         for para in self._table_captions(re.split(r"\n[ \t]*\n", text)):
@@ -335,6 +345,27 @@ class _Converter:
             out_paras.append("".join(piece if piece.startswith("`") else INLINE_IMAGE.sub(inline, piece)
                                      for piece in pieces))
         self.parts.append("\n\n".join(out_paras).strip())
+
+    def _markdown_labels(self, text: str, index: int) -> None:
+        """Note the labels a Markdown cell sets ({#fig:x}), so a code cell can't take them over, and warn about
+        attributes that try to be a label but aren't one ({#Fig:x}, {#fig:with space}): Markdown would ignore
+        them without a word, and references to them would be read as citations.
+        """
+        plain = re.sub(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", "", text)  # not in fenced code
+        plain = re.sub(r"`+[^`]*?`+", "", plain)                                  # nor in `code spans`
+        for m in re.finditer(r"\{#([^{}\n]*)\}", plain):
+            words = m.group(1).split()
+            if not words or not LABEL_TRY.match(words[0]):
+                continue
+            label = words[0]
+            if not is_label(label):
+                self.warnings.append("cell %d: {#%s} is not a valid label: a label starts with fig:, tbl:, sec:, eq: "
+                                     "or code: in lower case, then letters, digits, - _ : or ." % (index + 1, label))
+            elif len(words) > 1 and "=" not in words[1] and not words[1].startswith("."):
+                self.warnings.append("cell %d: {#%s} is not a valid label: a label can't contain spaces"
+                                     % (index + 1, m.group(1).strip()))
+            else:
+                self._labels.setdefault(label, index)
 
     # ------------------------------------------------------------ outputs
     def _outputs(self, cell: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], List[bytes], List[Dict[str, Any]]]:
@@ -550,12 +581,21 @@ class _Converter:
         if label and not is_label(label):
             self.warnings.append("cell %d: %r is not a label (fig:..., tbl:..., code:...)" % (index + 1, label))
             label = None
+        if label and label in self._labels:
+            # the outputs are stored under the label: a second cell with it would take the first one's place
+            first = self._labels[label] + 1
+            self.warnings.append("cell %d: the label %s is already used by cell %d; this cell is exported without "
+                                 "it (its caption is not numbered), and references go to cell %d"
+                                 % (index + 1, label, first, first))
+            label = None
         caption = opts.get("caption", "")
         show = opts.get("show") or None
         if show and show not in SHOW:
             self.warnings.append("cell %d: show must be one of %s" % (index + 1, ", ".join(SHOW)))
             show = None
         items, blobs, special = self._outputs(cell)
+        if label and (special or items or show in ("code", "code+output")) and show != "none":
+            self._labels[label] = index
         if special:
             for k, s in enumerate(special):
                 lab = label if k == 0 else None
@@ -610,7 +650,7 @@ class _Converter:
                     self.front = text if text.rstrip().endswith("---") and text.count("---") >= 2 else text + "\n---"
                 continue
             if kind == "markdown":
-                self.markdown_cell(cell)
+                self.markdown_cell(cell, index)
             elif kind == "code":
                 self.code_cell(cell, index)
         from . import references

@@ -522,3 +522,49 @@ def test_inline_picture_width(tmp_path):
     inl = parse("A ![](a.png){width=1cm} b").doc["content"][0]["content"]
     assert inl[1]["attrs"]["width"] == "1cm" and inl[2]["text"] == " b"
     assert inline_md(inl) == "A ![](a.png){width=1cm} b"         # written back as it was
+
+
+def stream(text):
+    return {"output_type": "stream", "name": "stdout", "text": text}
+
+
+def test_a_label_used_twice_keeps_both_outputs(tmp_path):
+    """REF-05: the second cell with a label no longer takes the first one's place (both outputs are exported)."""
+    paras, _, log, _ = _export_paras(tmp_path, [
+        code("#| label: tbl:twice\n#| caption: First.\nprint('FIRST')", [stream("FIRST\n")]),
+        code("#| label: tbl:twice\n#| caption: Second.\nprint('SECOND')", [stream("SECOND\n")]),
+        md("See @tbl:twice.")])
+    texts = [t for t, _ in paras]
+    assert texts.index("Table 1: First.") < texts.index("FIRST") < texts.index("SECOND") < texts.index("Second.")
+    assert "See Table 1." in texts
+    assert any("tbl:twice is already used by cell 1" in line for line in log)
+    assert not any("changed since it ran" in line or "has not been run" in line for line in log)
+
+
+def test_a_markdown_label_is_not_taken_by_a_code_cell(tmp_path):
+    os.makedirs(tmp_path / "images")
+    (tmp_path / "images" / "a.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    c = convert(nb_file(tmp_path, [md("![A.](images/a.png){#fig:a}"),
+                                   code("#| label: fig:a\n#| caption: B.\nprint(1)", [stream("1\n")])]))
+    assert any("fig:a is already used by cell 1" in w for w in c.warnings)
+
+
+def test_invalid_labels_are_reported(tmp_path):
+    """ERR-12: {#Fig:upper} and {#fig:with space} were ignored without a word."""
+    c = convert(nb_file(tmp_path, [md("# A {#Fig:upper}\n\n# B {#fig:with space}\n\n# C {#sec:fine .unnumbered}\n\n"
+                                      "`{#Fig:in code}`")]))
+    bad = [w for w in c.warnings if "is not a valid label" in w]
+    assert len(bad) == 2
+    assert "{#Fig:upper}" in bad[0] and "lower case" in bad[0]
+    assert "{#fig:with space}" in bad[1] and "spaces" in bad[1]
+
+
+def test_a_file_that_is_not_a_notebook(tmp_path):
+    """ERR-10: plain text named .ipynb gets a plain message, not a JSON parser error."""
+    from nbreport.convert import NotebookError
+
+    path = tmp_path / "report.ipynb"
+    path.write_text("just some text", encoding="utf-8")
+    with pytest.raises(NotebookError) as e:
+        convert(str(path))
+    assert "is not a Jupyter notebook" in str(e.value) and "Expecting value" not in str(e.value)

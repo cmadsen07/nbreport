@@ -448,7 +448,7 @@ In an untrusted folder, VS Code strips custom elements, and the raw `@fig:x` tex
 |---|---|---|
 | `new FOLDER [--title] [--template]` | `files.new_report` | folder, `report.ipynb` (`template.notebook_json`), `images/`, `data/example.xlsx`, `.vscode` files |
 | `tour [FOLDER] [--template]` | `tour.new_tour` | the feature tour notebook plus the pictures, data and `references.bib` it uses |
-| `testsuite [FOLDER] [--export-all]` | `testsuite.new_testsuite` / `export_all` | the manual test suite from the cases in `testsuite_cases.py`; `--export-all` exports every test notebook and writes `export-log.txt` |
+| `testsuite [FOLDER] [--export-all [--no-run]]` | `testsuite.new_testsuite` / `export_all`, `run_notebook` | the manual test suite from the cases in `testsuite_cases.py`; `--export-all` runs every test notebook in a new kernel of this Python (nbclient, `allow_errors`: the deliberate error cells don't stop it; not the broken reports in `12-errors`), saves it, exports it and writes `export-log.txt`; `--no-run` exports them as saved |
 | `references NB [--json] [--front-stdin]` | `references.notebook_references` | the reference list as text or JSON (used by the extension) |
 | `paste FOLDER NAME` | `inputs.clipboard_png` | the clipboard picture as `images/NAME.png` |
 | `add-data FOLDER` | `inputs.choose_files`, `add_data` | pick files and copy them into `data/` |

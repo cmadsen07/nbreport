@@ -152,24 +152,43 @@ def omml(latex: str, display: bool) -> Optional[etree._Element]:
 
         mathml = etree.fromstring(convert(latex, display="block" if display else "inline").encode("utf-8"))
         _fences(mathml)
+        _spaces(mathml)
         result = xslt(mathml)
         root = result.getroot()
     except Exception:
         return None
     if root is None:
         return None
-    if root.tag == "{%s}oMath" % M:
-        return root
-    found = root.find(".//{%s}oMath" % M)
+    found = root if root.tag == "{%s}oMath" % M else root.find(".//{%s}oMath" % M)
+    if found is not None:
+        _nary_operands(found)
     return found
 
 
 MML = "http://www.w3.org/1998/Math/MathML"
 
 
+OPEN_CLOSE = {"(": ")", "[": "]", "{": "}", "|": "|", "\u2016": "\u2016", "\u27e8": "\u27e9"}
+
+
 def _fences(root) -> None:
-    """\\left( ... \\right) arrives as an mrow between stretchy fence operators; Office's
-    MML2OMML only makes growing brackets (m:d) from <mfenced>, so those rows are rewritten."""
+    """\\left( ... \\right) arrives as an mrow between stretchy fence operators, and the brackets of a matrix
+    (pmatrix, bmatrix …) as plain <mo> next to the <mtable>; Office's MML2OMML only makes growing brackets
+    (m:d) from <mfenced>, so both are rewritten."""
+    for parent in list(root.iter()):
+        kids = list(parent)
+        for k in range(len(kids) - 2, 0, -1):
+            if kids[k].tag != "{%s}mtable" % MML:
+                continue
+            before, after = kids[k - 1], kids[k + 1]
+            if before.tag == after.tag == "{%s}mo" % MML and \
+                    OPEN_CLOSE.get((before.text or "").strip()) == (after.text or "").strip():
+                fenced = etree.Element("{%s}mfenced" % MML, open=before.text.strip(), close=after.text.strip(),
+                                       separators="")
+                parent.insert(parent.index(before), fenced)
+                for e in (before, kids[k], after):
+                    parent.remove(e)
+                fenced.append(kids[k])
     for row in list(root.iter("{%s}mrow" % MML)):
         kids = list(row)
         if len(kids) < 2:
@@ -186,6 +205,58 @@ def _fences(root) -> None:
         for k in list(row):
             row.remove(k)
         row.append(fenced)
+
+
+EM_SPACES = [(2.0, "\u2003\u2003"), (1.0, "\u2003"), (0.5, "\u2002"), (0.278, "\u2004"), (0.222, "\u205f"),
+             (0.167, "\u2009"), (0.0, "")]
+
+
+def _spaces(root) -> None:
+    """\\quad, \\, … arrive as <mspace width="1em"/>, which Office's MML2OMML drops ("\u03a9if"): they become
+    <mtext> with the Unicode space of about that width."""
+    for sp in list(root.iter("{%s}mspace" % MML)):
+        m = re.match(r"\s*([\d.]+)\s*em\s*$", sp.get("width") or "")
+        width = float(m.group(1)) if m else 0.0
+        text = next(t for w_, t in EM_SPACES if width >= w_ - 0.01)
+        if not text:
+            continue
+        mt = etree.Element("{%s}mtext" % MML)
+        mt.text = text
+        mt.tail = sp.tail
+        sp.getparent().replace(sp, mt)
+
+
+RELATIONS = set("=<>\u2264\u2265\u2260\u2248\u2261\u221d\u2243\u2245\u2192\u21d2\u21d4,;")
+
+
+def _nary_operands(omath) -> None:
+    """Office's MML2OMML turns \\sum_{i=1}^{N} and \\int_0^1 into an n-ary operator with an empty operand box
+    and leaves the summand / integrand after it. Move what follows the operator into its box, up to the next
+    relation (= < > …) or the end of the group."""
+    def empty(e) -> bool:
+        """True if the operand box *e* holds nothing but empty runs and properties."""
+        return not "".join(e.itertext()).strip() and not any(
+            c.tag not in ("{%s}r" % M, "{%s}ctrlPr" % M, "{%s}argPr" % M) for c in e)
+
+    def relation(e) -> bool:
+        """True if *e* is a run with a relation (= < > …) or a comma: the operand ends before it."""
+        text = "".join(e.itertext()).strip()
+        return e.tag == "{%s}r" % M and bool(text) and any(ch in RELATIONS for ch in text)
+
+    for nary in list(omath.iter("{%s}nary" % M)):
+        box = nary.find("{%s}e" % M)
+        if box is None or not empty(box):
+            continue
+        for c in list(box):
+            if c.tag == "{%s}r" % M:
+                box.remove(c)
+        while True:
+            nxt = nary.getnext()
+            if nxt is None or relation(nxt) or nxt.tag in ("{%s}nary" % M, "{%s}ctrlPr" % M, "{%s}argPr" % M):
+                break
+            box.append(nxt)  # moves it out of the parent
+        for c in box.findall("{%s}ctrlPr" % M):
+            box.append(c)  # the run properties stay last
 
 
 def math_png(latex: str) -> Optional[bytes]:
