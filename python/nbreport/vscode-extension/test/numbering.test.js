@@ -168,4 +168,30 @@ test("a citation in a code cell's caption is numbered where the caption is", () 
   assert.deepStrictEqual(r.citations, { b: "1", a: "2" });
 });
 
+test("a label used twice: the first counts, a code cell loses it (as the export)", () => {
+  const png = [{ data: { "image/png": "x" } }];
+  const r = computeNumbers([code("#| label: fig:twice\n#| caption: First.\nplot()", png),
+                            code("#| label: fig:twice\n#| caption: Second.\nplot()", png),
+                            md("![Third.](c.png){#fig:twice}"), md("See @fig:twice.")]);
+  assert.strictEqual(r.labels["fig:twice"].text, "Figure 1");
+  assert.strictEqual(r.labels["fig:twice"].cell, 0);
+  assert.deepStrictEqual(r.duplicates.map((d) => [d.cell, d.first]), [[1, 0], [2, 0]]);
+  assert.deepStrictEqual(r.lists.fig.map((e) => e.text), ["Figure 1: First.", "Figure 2: Third."]);
+});
+
+test("labelled display equations reach VS Code's math without the label (renderer)", () => {
+  const fs = require("fs"), vm = require("vm"), path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "renderer.js"), "utf8").replace(/^export /gm, "");
+  const ctx = { HTMLElement: class {}, customElements: { get() { return true; }, define() {} }, document: {} };
+  vm.createContext(ctx);
+  vm.runInContext(src + "\nthis.f = displayEquationLabels;", ctx);
+  const f = ctx.f;
+  assert.strictEqual(f("$$F = \\frac{a}{b}$$ {#eq:friis}\n\nSee @eq:friis."),
+                     "$$F = \\frac{a}{b}$$\n\n::: nbr-eqno eq:friis\n:::\n\n\nSee @eq:friis.");
+  assert.strictEqual(f("$$\nP = U I\n$$ {#eq:multi}"), "$$\nP = U I\n$$\n\n::: nbr-eqno eq:multi\n:::\n");
+  for (const same of ["$$a^2$$", "It costs $5 and $10.", "```\n$$x$$ {#eq:code}\n```", "Inline $x$ {#eq:no} text"]) {
+    assert.strictEqual(f(same), same);
+  }
+});
+
 console.log("%d tests passed", passed);

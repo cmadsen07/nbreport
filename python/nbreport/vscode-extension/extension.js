@@ -158,11 +158,27 @@ function activate(context) {
                                 lists: result.lists }, editor);
       }
     }
+    // labels used twice: the first one counts, as in the export
+    const dupAt = new Map();
+    for (const dup of result.duplicates || []) {
+      const doc = notebook.cellAt(dup.cell).document;
+      const at = doc.getText().indexOf(dup.label);
+      const range = at < 0 ? new vscode.Range(0, 0, 0, 0)
+        : new vscode.Range(doc.positionAt(at), doc.positionAt(at + dup.label.length));
+      const d = new vscode.Diagnostic(range, "The label '" + dup.label + "' is already used in cell " + (dup.first + 1) +
+        "; references go there, and the export leaves it off this cell", vscode.DiagnosticSeverity.Warning);
+      d.source = "nbreport";
+      if (!dupAt.has(dup.cell)) dupAt.set(dup.cell, []);
+      dupAt.get(dup.cell).push(d);
+    }
     // references to labels that do not exist
     for (const cell of notebook.getCells()) {
-      if (cell.kind !== vscode.NotebookCellKind.Markup) continue;
+      if (cell.kind !== vscode.NotebookCellKind.Markup) {
+        diagnostics.set(cell.document.uri, dupAt.get(cell.index) || []);
+        continue;
+      }
       const doc = cell.document;
-      const found = [];
+      const found = (dupAt.get(cell.index) || []).slice();
       for (const ref of findRefs(doc.getText())) {
         if (result.labels[ref.label]) continue;
         const range = new vscode.Range(doc.positionAt(ref.start), doc.positionAt(ref.end));
@@ -194,7 +210,7 @@ function activate(context) {
         d.source = "nbreport";
         return d;
       });
-      diagnostics.set(first.document.uri, problems);
+      diagnostics.set(first.document.uri, problems.concat(dupAt.get(first.index) || []));
     }
     statusChanged.fire();
   }

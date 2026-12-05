@@ -34,7 +34,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                                          "and a results sheet")
     s.add_argument("folder", nargs="?", default="nbreport-tests")
     s.add_argument("--export-all", action="store_true",
-                   help="export every test notebook of an existing suite folder; messages go to export-log.txt")
+                   help="run, save and export every test notebook of an existing suite folder (cells that end with "
+                        "an error don't stop the run); messages go to export-log.txt")
+    s.add_argument("--no-run", action="store_true",
+                   help="with --export-all: export the notebooks as they were saved, without running them")
     s = sub.add_parser("template", help="make a template profile from a Word document with {{title}}, {{body}} … placeholders")
     s.add_argument("document", nargs="?", help="the Word document (.docx/.dotx); leave out with --list")
     s.add_argument("--name", help="the profile's name (default: the file name)")
@@ -93,7 +96,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             from . import testsuite
 
             if a.export_all:
-                path, lines = testsuite.export_all(a.folder)
+                path, lines = testsuite.export_all(a.folder, run=not a.no_run)
                 print("\n".join(lines))
                 print("Wrote %s" % path)
             else:

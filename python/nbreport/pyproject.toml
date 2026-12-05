@@ -10,6 +10,8 @@ requires-python = ">=3.11"
 dependencies = [
     "pyreport>=1.0",          # monorepo sibling: Markdown parser, Word export, annotation editor, sheets, measurements
     "ipykernel>=6",           # VS Code runs the notebook with this Python
+    "nbclient>=0.10",         # testsuite --export-all runs the test notebooks
+    "nbformat>=5",
 ]
 
 [project.optional-dependencies]
